@@ -83,7 +83,7 @@ test('caption grouping, lines, cues and word events', () => {
   assert.ok(ev.length > 0 && ev.every(e => e[1] > e[0]));
   assert.equal(cleanWord('um,', {}, true), 'UM,');
   assert.equal(cleanWord('acurova', { acurova: 'Accurova' }), 'Accurova');
-  assert.equal(prepWords([{ w: 'rhenium', start: 0, end: 1 }], {}, true)[0].w, 'RHENIUM');
+  assert.equal(prepWords([{ w: 'rhenium', start: 0, end: 1 }], {}, true)[0].w, 'VANADIUM');
 });
 
 test('textState animation and captionsAt lookup', () => {

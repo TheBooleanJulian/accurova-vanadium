@@ -8,8 +8,8 @@ still the photographer's own. Runs locally with ONNX Runtime (no PyTorch, no clo
   depth   Depth Anything V2 Small (Apache-2.0)       ~100 MB
   people  U2-Net human segmentation (Apache-2.0)     ~176 MB
 
-Models download once from GitHub into ~/.accurova-rhenium/models (or $RHENIUM_MODELS). Results are cached per
-photo in ~/.accurova-rhenium/cache/vision, so a re-render skips the analysis. Without onnxruntime or the models
+Models download once from GitHub into ~/.accurova-vanadium/models (or $RHENIUM_MODELS). Results are cached per
+photo in ~/.accurova-vanadium/cache/vision, so a re-render skips the analysis. Without onnxruntime or the models
 everything still works on a fallback (a plain top-to-bottom depth ramp, no people mask), and the template picks
 moves that don't need depth.
 
@@ -32,7 +32,7 @@ import numpy as np
 import polaroid_reel as pr
 
 VERSION = 2                                  # bump when the analysis changes: invalidates the cache
-HOME = Path(os.environ.get("RHENIUM_HOME") or (Path.home() / ".accurova-rhenium"))
+HOME = Path(os.environ.get("RHENIUM_HOME") or (Path.home() / ".accurova-vanadium"))
 MODELS = Path(os.environ.get("RHENIUM_MODELS") or (HOME / "models"))
 CACHE = HOME / "cache" / "vision"
 WORK = 768                                   # long side of the stored maps

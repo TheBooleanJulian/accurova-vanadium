@@ -112,11 +112,11 @@ async function main() {
 
   try {
     await page.goto(base, { waitUntil: 'load' });
-    await page.waitForFunction(() => window.RHENIUM && window.RHENIUM.state && window.RHENIUM.state.caps, null, { timeout: 15000 });
+    await page.waitForFunction(() => window.VANADIUM && window.VANADIUM.state && window.VANADIUM.state.caps, null, { timeout: 15000 });
     await page.waitForSelector('h1');
 
     console.log('\nHome + capability check');
-    const caps = await page.evaluate(() => ({ ok: window.RHENIUM.state.caps.ok, level: window.RHENIUM.state.caps.level, blockers: window.RHENIUM.state.caps.blockers.map(b => b.id), warnings: window.RHENIUM.state.caps.warnings.map(w => w.id), vfs: !!window.RHENIUM.state.vfs, vfsError: window.RHENIUM.state.vfsError }));
+    const caps = await page.evaluate(() => ({ ok: window.VANADIUM.state.caps.ok, level: window.VANADIUM.state.caps.level, blockers: window.VANADIUM.state.caps.blockers.map(b => b.id), warnings: window.VANADIUM.state.caps.warnings.map(w => w.id), vfs: !!window.VANADIUM.state.vfs, vfsError: window.VANADIUM.state.vfsError }));
     ok(caps.ok === true, 'browser passes required capability checks', JSON.stringify(caps));
     ok(caps.vfs === true, 'OPFS project store opened', caps.vfsError);
     ok((await page.locator('h1').first().textContent()).includes('What do you want to make?'), 'home heading shown');
@@ -142,9 +142,9 @@ async function main() {
     await page.waitForFunction(() => /linked/.test(document.querySelector('#main')?.innerText || ''), null, { timeout: 10000 });
     let txt = await page.locator('#main').innerText();
     ok(txt.includes('2 of 2 media files linked'), 'sample project has 2 linked media files');
-    let exists = await page.evaluate(async () => await window.RHENIUM.state.vfs.existsProject('sample-interview'));
+    let exists = await page.evaluate(async () => await window.VANADIUM.state.vfs.existsProject('sample-interview'));
     ok(exists === true, 'project directory exists in OPFS');
-    const files = await page.evaluate(async () => await window.RHENIUM.state.vfs.listFiles('sample-interview'));
+    const files = await page.evaluate(async () => await window.VANADIUM.state.vfs.listFiles('sample-interview'));
     ok(files.includes('preset.json') && files.includes('meta.json') && files.includes('notes.md'), 'project files written to OPFS', JSON.stringify(files));
 
     console.log('\nAdvanced view (settings + notes)');
@@ -154,8 +154,8 @@ async function main() {
     ok(preset.format === 'interview' && preset.output?.aspect === '9:16', 'preset.json is an interview 9:16 draft');
     await page.locator('#adv-notes-box').fill('Remember: client wants it short');
     await page.getByRole('button', { name: /save notes/i }).click();
-    await page.waitForFunction(() => window.RHENIUM.state.flash?.title === 'Notes saved');
-    const notes = await page.evaluate(async () => await window.RHENIUM.state.vfs.readText('sample-interview', 'notes.md'));
+    await page.waitForFunction(() => window.VANADIUM.state.flash?.title === 'Notes saved');
+    const notes = await page.evaluate(async () => await window.VANADIUM.state.vfs.readText('sample-interview', 'notes.md'));
     ok(notes === 'Remember: client wants it short', 'notes saved to OPFS');
 
     console.log('\nExport project file');
@@ -176,7 +176,7 @@ async function main() {
     ok(Array.isArray(exported.bundle?.media) && exported.bundle.media.length === 2, 'media metadata listed without bytes');
 
     console.log('\nGuided photo-recap wizard via drag-and-drop');
-    await page.evaluate(() => window.RHENIUM.navigate('#/new/photo-recap'));
+    await page.evaluate(() => window.VANADIUM.navigate('#/new/photo-recap'));
     await page.waitForFunction(() => document.querySelector('h1')?.textContent.includes('Photo recap'));
     await page.evaluate(async () => {
       const blob = await (await fetch('./sample/sample.jpg')).blob();
@@ -196,9 +196,9 @@ async function main() {
     await page.getByRole('button', { name: /create project/i }).click();
     await page.waitForFunction(() => location.hash === '#/project/photo-test', null, { timeout: 15000 });
     await page.waitForFunction(() => document.querySelector('h1')?.textContent === 'photo-test');
-    const photoMeta = await page.evaluate(async () => await window.RHENIUM.state.vfs.readJson('photo-test', 'meta.json'));
+    const photoMeta = await page.evaluate(async () => await window.VANADIUM.state.vfs.readJson('photo-test', 'meta.json'));
     ok(photoMeta.kind === 'photo-recap' && photoMeta.media.length === 2 && photoMeta.options.length === 30, 'photo-recap project saved with defaults', JSON.stringify(photoMeta.options));
-    const photoPreset = await page.evaluate(async () => await window.RHENIUM.state.vfs.readJson('photo-test', 'preset.json'));
+    const photoPreset = await page.evaluate(async () => await window.VANADIUM.state.vfs.readJson('photo-test', 'preset.json'));
     ok(photoPreset.app_kind === 'photo-recap' && photoPreset.format === 'reel', 'photo-recap preset draft');
 
     console.log('\nProjects list + delete');
@@ -209,14 +209,14 @@ async function main() {
     const photoRow = page.locator('.project-row', { hasText: 'photo-test' });
     await photoRow.getByRole('button', { name: /delete/i }).click();
     await page.getByRole('dialog').getByRole('button', { name: /delete project/i }).click();
-    await page.waitForFunction(() => !window.RHENIUM.state.projects.some(p => p.name === 'photo-test') && window.RHENIUM.state.flash?.title === 'Project deleted');
-    ok(await page.evaluate(async () => await window.RHENIUM.state.vfs.existsProject('photo-test')) === false, 'photo-test removed from OPFS');
+    await page.waitForFunction(() => !window.VANADIUM.state.projects.some(p => p.name === 'photo-test') && window.VANADIUM.state.flash?.title === 'Project deleted');
+    ok(await page.evaluate(async () => await window.VANADIUM.state.vfs.existsProject('photo-test')) === false, 'photo-test removed from OPFS');
     const photoRef = await page.evaluate(async () => await (await import('./js/store/handles.js')).getMediaRef('photo-test', 'm1'));
     ok(photoRef === null, 'file references cleaned from IndexedDB');
 
     console.log('\nReload persistence');
     await page.reload({ waitUntil: 'load' });
-    await page.waitForFunction(() => window.RHENIUM?.state?.caps, null, { timeout: 15000 });
+    await page.waitForFunction(() => window.VANADIUM?.state?.caps, null, { timeout: 15000 });
     await page.waitForFunction(() => location.hash === '#/projects');
     await page.waitForFunction(() => document.querySelectorAll('.project-row').length === 1, null, { timeout: 10000 });
     txt = await page.locator('#main').innerText();
@@ -225,13 +225,13 @@ async function main() {
     console.log('\nDelete + import project file');
     await page.locator('.project-row').getByRole('button', { name: /delete/i }).click();
     await page.getByRole('dialog').getByRole('button', { name: /delete project/i }).click();
-    await page.waitForFunction(() => window.RHENIUM.state.projects.length === 0);
+    await page.waitForFunction(() => window.VANADIUM.state.projects.length === 0);
     await page.locator('input[type=file][accept*="json"]').setInputFiles(exportPath);
     await page.waitForFunction(() => location.hash === '#/project/sample-interview', null, { timeout: 10000 });
     await page.waitForFunction(() => /need.*finding/i.test(document.querySelector('#main')?.innerText || ''), null, { timeout: 10000 });
     txt = await page.locator('#main').innerText();
     ok(/2 files need finding/i.test(txt), 'imported project flags missing media for relinking', txt.slice(0, 400));
-    const importedNotes = await page.evaluate(async () => await window.RHENIUM.state.vfs.readText('sample-interview', 'notes.md'));
+    const importedNotes = await page.evaluate(async () => await window.VANADIUM.state.vfs.readText('sample-interview', 'notes.md'));
     ok(importedNotes === 'Remember: client wants it short', 'import restores notes');
     ok((await page.locator('#notes-box').inputValue()) === 'Remember: client wants it short', 'notes shown on project page');
 
@@ -248,7 +248,7 @@ async function main() {
       }
     });
     await page2.goto(base, { waitUntil: 'load' });
-    await page2.waitForFunction(() => window.RHENIUM?.state?.caps, null, { timeout: 15000 });
+    await page2.waitForFunction(() => window.VANADIUM?.state?.caps, null, { timeout: 15000 });
     await page2.waitForSelector('h1');
     const blockedText = await page2.locator('#main').innerText();
     ok(/this browser can’t run rhenium yet/i.test(blockedText), 'blocked browser shows fix card', blockedText.slice(0, 200));

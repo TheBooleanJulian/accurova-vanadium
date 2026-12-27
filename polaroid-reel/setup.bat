@@ -58,7 +58,7 @@ echo Installing packages (numpy, opencv, pillow, ffmpeg, iPhone HEIC support)...
 if errorlevel 1 goto failed
 "%VPY%" -c "import cv2, numpy, PIL, pillow_heif, imageio_ffmpeg; imageio_ffmpeg.get_ffmpeg_exe()"
 if errorlevel 1 goto failed
-REM The rest of Accurova Rhenium (studio.bat, reel presets, interviews, presentations) shares this environment.
+REM The rest of Accurova Vanadium (studio.bat, reel presets, interviews, presentations) shares this environment.
 echo Installing the reel, interview and transcription packages (scipy, faster-whisper)...
 "%VPY%" -m pip install --disable-pip-version-check -r "%~dp0..\requirements.txt"
 if errorlevel 1 goto failed
@@ -69,7 +69,7 @@ if errorlevel 1 echo   (skipped: the cinematic template will use flat moves unti
 "%VPY%" "%~dp0vision.py" --fetch
 if errorlevel 1 echo   (models not downloaded yet: they download on the first cinematic render instead)
 echo.
-echo All set. Double-click studio.bat (one folder up) to open Accurova Rhenium,
+echo All set. Double-click studio.bat (one folder up) to open Accurova Vanadium,
 echo or drag a photo folder onto make_reel.bat / make_reel_2.bat / make_reel_3.bat / make_reel_4.bat (templates 1-4).
 pause
 exit /b 0

@@ -10,7 +10,7 @@ Same input (a folder of event photos) and the same white end card, but the photo
   * Depth transitions: the next photo arrives far-to-near (room first, people last), or replaces the
     current one background-first so its people linger for a beat; zoom-through into the subject; match cuts
     between similar shots, with the subjects lined up.
-  * Cuts on the beat: with music, every cut lands on a beat (Rhenium's beats.py).
+  * Cuts on the beat: with music, every cut lands on a beat (Vanadium's beats.py).
   * Depth whiteout: the last photo turns white from the back to the front before the logo.
 
 All of it comes from analysing the photos (vision.py: depth + people, run locally); nothing is generated,
@@ -584,7 +584,7 @@ def setup(photos, s, music, quiet=False):
     if music:
         try:
             sys.path.insert(0, str(ROOT))
-            import beats as bt  # Rhenium's beat finder (numpy)
+            import beats as bt  # Vanadium's beat finder (numpy)
             beats = bt.detect(str(music))["beats"]
             if not quiet:
                 print(f"  music: {len(beats)} beats found, cuts will land on them")

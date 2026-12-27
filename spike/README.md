@@ -1,4 +1,4 @@
-# Phase 0 spike — browser-only Rhenium
+# Phase 0 spike — browser-only Vanadium
 
 Isolated proof-of-concept for `docs/browser-only.md` §6 Phase 0. Nothing here is wired into
 `studio/`, `web/` or `studio.py`; it only answers two questions with real numbers:

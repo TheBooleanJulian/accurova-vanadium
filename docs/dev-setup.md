@@ -29,7 +29,7 @@ Per repo, in order. Nothing is deleted until the new clone is verified.
       run the test suite / smoke command.
 - [ ] Move gitignored files: secrets to the vault (or recreate from
       `.env.example`), assets to the Drive assets folder; set the env vars
-      the project expects (Rhenium: `RHENIUM_ASSETS`).
+      the project expects (Vanadium: `RHENIUM_ASSETS`).
 - [ ] Update shortcuts, VS Code workspaces, scheduled tasks, and `.bat`
       paths that pointed at the Drive clone.
 - [ ] Only now delete the Drive clone. Keep Drive for documents,
@@ -51,7 +51,7 @@ Per repo, in order. Nothing is deleted until the new clone is verified.
   with `desktop.ini` in that file. (This does not protect `.git` internals —
   only moving the clone does.)
 
-## Rhenium specifics
+## Vanadium specifics
 
 - Assets env var: `RHENIUM_ASSETS` (see `polaroid-reel/README.md`).
   Expected layout: `background.png`, `template2\polaroid.png`,
@@ -59,5 +59,5 @@ Per repo, in order. Nothing is deleted until the new clone is verified.
   `DancingScript.ttf` is committed in-repo and resolves either way.
 - The Studio (`studio.py`) honours the same variable for its defaults.
 - Per-device Python envs stay per-device (`setup.bat`); models cache under
-  `%USERPROFILE%\.accurova-rhenium\models` — re-download per machine, or
+  `%USERPROFILE%\.accurova-vanadium\models` — re-download per machine, or
   point `HOME`-relative caches at a synced folder only if it has no `.git`.

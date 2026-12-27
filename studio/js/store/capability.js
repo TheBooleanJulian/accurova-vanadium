@@ -7,7 +7,7 @@ export function capabilityChecks(env = globalThis) {
   const fsAccess = typeof env.showOpenFilePicker === 'function' && typeof env.showDirectoryPicker === 'function';
   return [
     { id: 'secure', label: 'Secure page', required: true, ok: env.isSecureContext !== false,
-      detail: 'Rhenium keeps your projects on this device and needs a secure (https or localhost) page.',
+      detail: 'Vanadium keeps your projects on this device and needs a secure (https or localhost) page.',
       fix: 'Open https://rhenium.accurova.com in Chrome or Edge.' },
     { id: 'opfs', label: 'On-device storage', required: true,
       ok: !!(nav.storage && typeof nav.storage.getDirectory === 'function'),
@@ -64,12 +64,12 @@ export const CHECK_IDS = ['secure', 'opfs', 'idb', 'workers', 'webcodecs', 'wasm
 
 export function plainSummary(result) {
   if (!result.ok) return {
-    title: 'This browser can’t run Rhenium yet',
+    title: 'This browser can’t run Vanadium yet',
     body: `Missing: ${result.blockers.map(c => c.label).join(', ')}. Use a current desktop version of Chrome or Edge; nothing needs to be installed.`,
   };
   if (result.warnings.length) return {
     title: 'Ready — with a few optional features off',
     body: `${result.warnings.map(c => c.label).join(', ')} missing. Everything still works; some jobs may be slower or ask you to pick files again after reloading.`,
   };
-  return { title: 'This browser is ready', body: 'Everything Rhenium needs is available on this device.' };
+  return { title: 'This browser is ready', body: 'Everything Vanadium needs is available on this device.' };
 }
