@@ -1,4 +1,4 @@
-// Accurova Rhenium — browser-only shell (Phase 1 foundation).
+// Accurova Vanadium — browser-only shell (Phase 1 foundation).
 // Guided flow: Home -> Pick footage -> A few plain questions -> Project saved. Nothing here pairs with
 // studio.py; projects live in OPFS and media stays on the visitor's device by file handle.
 
@@ -351,7 +351,7 @@ function viewHome() {
   main.push(h('div', { class: 'hero' },
     h('div', null,
       h('h1', null, 'What do you want to make?'),
-      h('p', null, 'Pick a card below. Rhenium asks a couple of simple questions, keeps your footage on this device, and saves your project in this browser. No installs, no uploads.')),
+      h('p', null, 'Pick a card below. Vanadium asks a couple of simple questions, keeps your footage on this device, and saves your project in this browser. No installs, no uploads.')),
     h('div', { class: 'row' },
       h('button', { class: 'btn btn--primary btn--lg', type: 'button', disabled: state.caps && !state.caps.ok, onclick: () => navigate('#/new/interview') }, 'Start a project'),
       h('a', { class: 'btn btn--lg', href: '#/projects' }, 'Open projects'))));
@@ -360,7 +360,7 @@ function viewHome() {
   const cards = [
     ['photo-recap', 'FROM PHOTOS', 'Photo recap', 'Pick a folder of photos and get a shareable clip with music and an end card.', 'Start a photo recap'],
     ['interview', 'FROM A RECORDING', 'Interview or talk', 'Drop in a recording; we cut the pauses, add captions and get it ready to share.', 'Start an interview or talk'],
-    ['reel', 'BRANDED REEL', 'Branded reel', 'Use a Rhenium style on your clips — HUD graphics, captions and your end card.', 'Start a branded reel'],
+    ['reel', 'BRANDED REEL', 'Branded reel', 'Use a Vanadium style on your clips — HUD graphics, captions and your end card.', 'Start a branded reel'],
   ];
   main.push(h('div', { class: 'grid3' }, cards.map(([kind, kicker, title, desc, cta]) =>
     h('section', { class: 'panel card panel--bracket' },
@@ -578,7 +578,7 @@ function wizardStep2(w, disabled) {
       h('div', { class: 'col', style: 'gap: 12px' }, extras),
       h('details', { class: 'fine' },
         h('summary', null, 'What happens next?'),
-        h('p', { class: 'body-sm', style: 'margin: 0' }, 'Rhenium saves this project in your browser and links the footage you chose. You can review the settings on the next screen. Nothing is uploaded and no files are changed on your computer.'))),
+        h('p', { class: 'body-sm', style: 'margin: 0' }, 'Vanadium saves this project in your browser and links the footage you chose. You can review the settings on the next screen. Nothing is uploaded and no files are changed on your computer.'))),
     h('div', { class: 'wizard__actions' },
       h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => { w.step = 1; render(); } }, 'Back'),
       h('span', { class: 'grow' }),
@@ -893,7 +893,7 @@ function viewHelp() {
     flashView(),
     h('div', { class: 'col', style: 'gap: 4px' },
       h('span', { class: 'label' }, 'Help'),
-      h('h1', { class: 'heading', style: 'font-size: 24px; line-height: 30px' }, 'How Rhenium works')),
+      h('h1', { class: 'heading', style: 'font-size: 24px; line-height: 30px' }, 'How Vanadium works')),
     h('div', { class: 'col', style: 'gap: 12px; margin-top: var(--space-4)' }, faq.map(([q, a]) => h('details', { class: 'fine' },
       h('summary', null, q),
       h('p', { class: 'body-sm', style: 'margin: 0' }, a)))),
@@ -946,7 +946,7 @@ async function boot() {
   window.addEventListener('beforeunload', () => { if (state.previewUrl) try { URL.revokeObjectURL(state.previewUrl); } catch {} });
   await render();
   // Expose for Playwright smoke tests and debugging (not used by the page itself).
-  window.RHENIUM = { state, render, navigate, onImportFile, createSampleProject };
+  window.VANADIUM = { state, render, navigate, onImportFile, createSampleProject };
 }
 
 boot();

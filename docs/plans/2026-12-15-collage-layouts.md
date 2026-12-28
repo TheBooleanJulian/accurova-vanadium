@@ -7,7 +7,7 @@ Idea source: ReelGrid (iOS multi-video collage app) listing, reviewed 2026-12-15
 ## Why
 
 ReelGrid's one transferable idea is several clips playing at once in one frame, each cell its own
-clip with its own trim, sound and look. Rhenium's longform engine already composites overlays over
+clip with its own trim, sound and look. Vanadium's longform engine already composites overlays over
 a single primary recording (b-roll, slides + speaker inset in `longform.py`) and has per-clip
 framing/colour, frame-exact cuts and a single ffmpeg export pass. What it cannot do is let two
 full-size sources share the frame as equal members. For Accurova clients that covers two-camera
@@ -17,7 +17,7 @@ and photo + video contact sheets.
 The second transferable idea is per-cell sound: a gain and a mute per clip. That is small and
 useful far beyond collages (any edit with more than one source).
 
-Everything else in the ReelGrid listing is already in Rhenium or does not apply to it; see the
+Everything else in the ReelGrid listing is already in Vanadium or does not apply to it; see the
 last two sections.
 
 ## Picks and order
@@ -146,7 +146,7 @@ existing `tests/test_longform.py` is the guard).
 one finish pass):
 
 1. **Cell renders** - one H.264 intermediate per cell at its pixel rectangle `cell_w x cell_h`,
-   cached in `~/.accurova-rhenium/cache/<project>/cells/<hash>.mp4` with a key over source
+   cached in `~/.accurova-vanadium/cache/<project>/cells/<hash>.mp4` with a key over source
    path + mtime, `in`/`out`, `speed`, look, cell size, fps, crf/preset (same pattern as
    `_clip_job`). Worker pool and pruning mirror `render_clips`.
    - video source: `-ss in -t out-in -i <file>`; image source: `-loop 1 -framerate f -t <dur> -i <file>`.
@@ -286,7 +286,7 @@ After v1 collage is in real use.
 
 ---
 
-## Already in Rhenium (do not rebuild)
+## Already in Vanadium (do not rebuild)
 
 Trim in place (timeline + cut to card), video and photos in one edit, captions, titles, labels
 anywhere (text overlays, lower thirds, cards), music bed with start offset, fade in/out and

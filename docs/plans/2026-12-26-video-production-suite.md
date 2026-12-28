@@ -1,17 +1,17 @@
-# Accurova-Rhenium — One-Stop Video Production Suite Spec
+# Accurova-Vanadium — One-Stop Video Production Suite Spec
 
 **Date:** 26 Dec 2026 (revised same day) · **Status:** Spec only, no build · **Owner:** Julian
-**Trigger:** Julian wants the Reddit local-animation workflow (Phosphene core, Remotion editing, Voicestudio voices, Ace Music/YUE2 music, Claude skills per film type, mistake-improvement loops, review agents scoring) built into Accurova-Rhenium.
-**Revision (Julian, 26 Dec 07:31 SGT):** *All* options available in Rhenium, selectable per job. Rhenium is Accurova's **one-stop video production suite — AI and real**. No single "winning" engine: local ComfyUI/Wan, WanGP, Kling cloud, Claude×Blender procedural, Remotion, existing ffmpeg templates, VoiceStudio (allowlist), ACE-Step, and the existing real-footage templates all sit behind one engine registry, chosen per job (and per shot/stage within a job), with licence/cost/privacy disclosed before anything runs.
+**Trigger:** Julian wants the Reddit local-animation workflow (Phosphene core, Remotion editing, Voicestudio voices, Ace Music/YUE2 music, Claude skills per film type, mistake-improvement loops, review agents scoring) built into Accurova-Vanadium.
+**Revision (Julian, 26 Dec 07:31 SGT):** *All* options available in Vanadium, selectable per job. Vanadium is Accurova's **one-stop video production suite — AI and real**. No single "winning" engine: local ComfyUI/Wan, WanGP, Kling cloud, Claude×Blender procedural, Remotion, existing ffmpeg templates, VoiceStudio (allowlist), ACE-Step, and the existing real-footage templates all sit behind one engine registry, chosen per job (and per shot/stage within a job), with licence/cost/privacy disclosed before anything runs.
 **Revision (review, 26 Dec):** M0 split into M0a (paper: licence reads + registry + CLI) and M0b (installs + smoke tests, M1-selected engines only). Registry and job specs are TOML (`tomllib`, stdlib) — no PyYAML. One stage vocabulary everywhere. Compliance is a deterministic manifest check, not an LLM score. LLM review scores are advisory and never advance a fallback chain. `local-only` behaviour for planning/review defined. Engine-state line no longer pins PR numbers.
 **Rig:** Windows, Ryzen 7 5800X, RTX 3060 Ti 8GB VRAM, 48GB RAM (mixed DDR4 — NEF suspect, MemTest86 still pending), P3 Plus 1TB NVMe.
-**Rhenium state:** polaroid 1/2 on main; montage, cinematic 2.5D ONNX, highlight_reel M1–M3, RHENIUM_ASSETS, and the browser-only app on dev; photo_cull.py standalone unmerged. Real-footage acceptance still owed; dev→main promotion gated on Julian's verdict. This spec must not block or bypass that gate.
+**Vanadium state:** polaroid 1/2 on main; montage, cinematic 2.5D ONNX, highlight_reel M1–M3, RHENIUM_ASSETS, and the browser-only app on dev; photo_cull.py standalone unmerged. Real-footage acceptance still owed; dev→main promotion gated on Julian's verdict. This spec must not block or bypass that gate.
 
 ---
 
 ## 1. Product definition
 
-Rhenium = one suite, four production modes, one job format:
+Vanadium = one suite, four production modes, one job format:
 
 | Mode | What it makes | Engines |
 |---|---|---|
@@ -23,11 +23,11 @@ Rhenium = one suite, four production modes, one job format:
 Design principles:
 
 1. **Selectable, never imposed.** Every engine is a registry entry. A job declares which engine runs each stage/shot; presets suggest, Julian decides. No engine is hard-coded as "the" pipeline.
-2. **Disclosure before execution.** Before any run, Rhenium shows a disclosure card per selected engine: licence + commercial status, estimated cost, privacy class (what leaves the PC), speed/quality expectation, and gate status. Blocked engines cannot be selected for that job type — with the reason shown, not hidden.
+2. **Disclosure before execution.** Before any run, Vanadium shows a disclosure card per selected engine: licence + commercial status, estimated cost, privacy class (what leaves the PC), speed/quality expectation, and gate status. Blocked engines cannot be selected for that job type — with the reason shown, not hidden.
 3. **Cloud is a choice, not a fallback.** Cloud engines (Kling, planning LLM) run only under an explicit per-job consent gate (§6). Failure of a local engine never silently reroutes to cloud.
-4. **Fallback chains are user-authored.** Julian writes the ordered chain; Rhenium executes it exactly, logging every transition. No silent substitution, ever (tbj-llm no-silent-fallback precedent).
+4. **Fallback chains are user-authored.** Julian writes the ordered chain; Vanadium executes it exactly, logging every transition. No silent substitution, ever (tbj-llm no-silent-fallback precedent).
 5. **Real and AI share gates.** Stills/preview approval, venue-safe encode, loudnorm −14 LUFS, manifest + licence log apply to every mode identically.
-6. **Engines are external.** Heavy engines are installs behind adapters, never vendored. Rhenium core runs with any subset installed; missing engine = clear probe status, not a crash (cinematic flat-move fallback precedent).
+6. **Engines are external.** Heavy engines are installs behind adapters, never vendored. Vanadium core runs with any subset installed; missing engine = clear probe status, not a crash (cinematic flat-move fallback precedent).
 7. **Stdlib first.** Registry and job specs are TOML read with stdlib `tomllib`; no YAML parser, no new dependency for the suite shell.
 
 ### What Accurova sells with it (positioning, Julian to confirm)
@@ -62,9 +62,9 @@ Every `planned` or `gated` entry below is **registry data only** — no adapter 
 | Engine ID | Job | Licence / cost | Privacy | Rig fit |
 |---|---|---|---|---|
 | `remotion` | React/TSX vector/text animation, titles, captions, aspect variants, Studio preview | Source-available. **Free incl. commercial + automation for orgs ≤3 people**; 4+ people: Creators $25/seat/mo or Automators $0.01/render, $100/mo min (risk R2) | Local (Lambda/CloudRun render = cloud, separate consent) | ✅ Windows x64, Node 20 LTS, CPU-bound ~40–100ms/frame |
-| `blender` | Claude×Blender procedural 3D: product spins, venue flythroughs, data-viz motion, kinetic type | Blender GPL, output unrestricted; agent authoring via saved `bpy` scripts (deterministic, re-runnable); MCP live control optional authoring aid, never a runtime dependency | Local | ✅ Eevee for turnaround, Cycles for hero frames; 8GB fine at Rhenium scale |
+| `blender` | Claude×Blender procedural 3D: product spins, venue flythroughs, data-viz motion, kinetic type | Blender GPL, output unrestricted; agent authoring via saved `bpy` scripts (deterministic, re-runnable); MCP live control optional authoring aid, never a runtime dependency | Local | ✅ Eevee for turnaround, Cycles for hero frames; 8GB fine at Vanadium scale |
 
-Claude×Blender rule: the deliverable artefact is the **saved Python scene script + .blend**, versioned in the job folder — not a chat session. Agent writes/revises the script, Rhenium renders headless (`blender -b`), stills gate applies before full render. Same job re-runs identically without the agent.
+Claude×Blender rule: the deliverable artefact is the **saved Python scene script + .blend**, versioned in the job folder — not a chat session. Agent writes/revises the script, Vanadium renders headless (`blender -b`), stills gate applies before full render. Same job re-runs identically without the agent.
 
 ### 2.3 AI video engines
 
@@ -265,7 +265,7 @@ Privacy classes are enforced, not just labelled: `local-only` preset or `cloud-u
 
 ## 5. Fallback chains (user-chosen, never silent)
 
-- Chain = ordered engine list per stage/shot, authored by Julian in job spec or `--chain`. Default chain length 1 (fail = stop and report). Rhenium never invents a chain.
+- Chain = ordered engine list per stage/shot, authored by Julian in job spec or `--chain`. Default chain length 1 (fail = stop and report). Vanadium never invents a chain.
 - Trigger classes (adapter `EngineFailure`): `unavailable` (probe fail), `failed` (crash/API error), `timeout` (job wall-clock), `quality-reject` (Julian rejects at Gate B), `cost-exceeded` (estimate/actual over cap).
 - **`quality-reject` means Julian only.** LLM review scores (§9) are advisory notes and never trigger a chain advance, never reject a shot, and never spend money on the next engine. Only Julian at Gate B can advance a chain on quality.
 - Each chain step may declare which triggers advance it: e.g. `chain: [kling, comfyui-wan, cinematic]` with `advance_on: [failed, timeout]` — a quality-reject stops for Julian instead of burning the next engine.
@@ -381,7 +381,7 @@ One skill file per film type under `rhenium/skills/`, agent-readable: when to us
 - Studio UI engine cards + chain editor over the same registry/disclosure renderer.
 - Acceptance: one cloud-consented job end-to-end with manifest audit; one `local-only` job proving cloud hard-block.
 
-Each milestone: feature → dev PR with tests + measured timings → Julian gate → merge. Main promotion follows Rhenium acceptance, not this suite's enthusiasm. Engine order within milestones is Julian's call — registry makes reordering cheap.
+Each milestone: feature → dev PR with tests + measured timings → Julian gate → merge. Main promotion follows Vanadium acceptance, not this suite's enthusiasm. Engine order within milestones is Julian's call — registry makes reordering cheap.
 
 ---
 
@@ -396,7 +396,7 @@ Each milestone: feature → dev PR with tests + measured timings → Julian gate
 - **R7 AGPL/GPL arm's-length:** VoiceStudio (AGPL), ComfyUI/Blender/ffmpeg (GPL-family) called as external processes/APIs only; no closed embedding/redistribution without licence review.
 - **R8 Privacy/consent failure:** cloud upload without client consent is the suite's worst failure mode — hence plan-hash approval, asset minimisation, `local-only` hard filter, manifest audit. xymiku human-made morals govern @xymiku.39; Accurova AI disclosure line is Julian decision D6.
 - **R9 Hardware:** 8GB VRAM ceiling, mixed-RAM suspect, ~60GB disk. MemTest86, checksums, staged installs, overnight batches. GPU upgrade = separate purchase decision; registry requirements make its benefit computable per engine.
-- **R10 Scope vs acceptance debt:** Rhenium acceptance + Zeabur 31 Dec + EOY/RGBC/Exam Bank load. M0a is the only near-term ask; milestones queue behind acceptance unless Julian reprioritises.
+- **R10 Scope vs acceptance debt:** Vanadium acceptance + Zeabur 31 Dec + EOY/RGBC/Exam Bank load. M0a is the only near-term ask; milestones queue behind acceptance unless Julian reprioritises.
 - **R11 Engine churn:** models/terms move monthly; pin versions in manifest, upgrade via M0-style spike, never mid-job. Registry `verified` dates expire visibly in `engines list`.
 - **R12 Choice overload:** full catalogue could slow job setup — presets + skill recommendations carry the default path; full selection is there when Julian wants it.
 - **R13 Adapter treadmill:** 16 adapters against moving external engines is too much solo maintenance. Only `planned`/`gated` entries stay data; an adapter is written when its milestone has a real job (§3.2).
@@ -407,7 +407,7 @@ All open — Julian to answer. Recommendations noted for each; none are binding 
 
 - **D1** Default preset for client jobs: `event-package` (recommended) or another? Default chain policy: length-1 fail-stop (recommended) vs standing local fallback?
 - **D2** M1 confirmation: suite shell + real-engine registration + Remotion `event-package` + ACE-Step bed first (recommended), or pull Blender/Kling earlier?
-- **D3** Timing: M0a now / after Rhenium acceptance / after 31 Dec Zeabur deadline? (Recommendation: M0a only, once acceptance and the Zeabur deadline clear; no M0b installs or M1 code before acceptance. If the personal animation urge comes first, do one `internal-mv`/procedural piece directly in Remotion or Blender with a learnings file — no suite shell, no registry.)
+- **D3** Timing: M0a now / after Vanadium acceptance / after 31 Dec Zeabur deadline? (Recommendation: M0a only, once acceptance and the Zeabur deadline clear; no M0b installs or M1 code before acceptance. If the personal animation urge comes first, do one `internal-mv`/procedural piece directly in Remotion or Blender with a learnings file — no suite shell, no registry.)
 - **D4** Disk: confirm ~60GB NVMe headroom, or stage installs per milestone with M0b installing only M1-selected engines (recommended)?
 - **D5** Kling: account/plan appetite (paid tier for commercial + API), monthly spend ceiling, training-use opt-out stance?
 - **D6** Client disclosure line for AI motion/VO/music + cloud-upload consent wording — mandatory when?
@@ -415,7 +415,7 @@ All open — Julian to answer. Recommendations noted for each; none are binding 
 - **D8** Review fix rounds (deterministic checks hard-gate; LLM notes advisory). Confirm max 2 rounds?
 - **D9** GPU upgrade appetite if M0b shows 8GB too slow — or accept overnight batching + Kling hero tier?
 - **D10** Pricing per tier (real / design / local-AI / cloud-AI) — set after M1 acceptance, not before.
-- **D11** `photo-cull` merge into Rhenium as registered engine at M1 (recommended) or keep standalone?
+- **D11** `photo-cull` merge into Vanadium as registered engine at M1 (recommended) or keep standalone?
 
 ## 13. Explicit non-goals
 No Mac/Phosphene purchase. No YuE2 client use while NC/hardware gates stand. No SaaS/render service for third parties. No silent engine substitution or silent cloud reroute — ever. No adapter code for engines no job has selected. No LLM score as a ship gate or chain trigger. No replacement of existing templates; they become registered engines. No build before D1–D3 answered.
