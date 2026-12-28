@@ -57,7 +57,7 @@ function ffmpegCheck(file) {
 }
 async function saveExport(page, name, relFile, outFile) {
   const b64 = await page.evaluate(async ({ name, relFile }) => {
-    const f = await window.RHENIUM.state.vfs.readFile(name, relFile);
+    const f = await window.VANADIUM.state.vfs.readFile(name, relFile);
     const bytes = new Uint8Array(await f.arrayBuffer());
     let bin = ''; const step = 0x8000;
     for (let i = 0; i < bytes.length; i += step) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
@@ -85,15 +85,15 @@ async function main() {
   page.on('console', m => { if (m.type() === 'error' && !/favicon/.test(m.text())) errors.push('console: ' + m.text()); });
   page.on('request', r => requests.push(r.url()));
   const waitDraft = async (label) => {
-    await page.waitForFunction(() => window.RHENIUM.state.job === null && window.RHENIUM.state.latestExport && window.RHENIUM.state.flash?.title === 'Draft ready', null, { timeout: 60000 });
-    console.log('  ', label, await page.evaluate(() => window.RHENIUM.state.flash.body));
+    await page.waitForFunction(() => window.VANADIUM.state.job === null && window.VANADIUM.state.latestExport && window.VANADIUM.state.flash?.title === 'Draft ready', null, { timeout: 60000 });
+    console.log('  ', label, await page.evaluate(() => window.VANADIUM.state.flash.body));
   };
 
   try {
     await page.goto(base, { waitUntil: 'load' });
-    await page.waitForFunction(() => window.RHENIUM?.state?.caps?.ok, null, { timeout: 15000 });
+    await page.waitForFunction(() => window.VANADIUM?.state?.caps?.ok, null, { timeout: 15000 });
     await page.waitForSelector('h1');
-    ok(await page.evaluate(() => window.RHENIUM.state.caps.ok === true && !!window.RHENIUM.state.vfs), 'browser ready + OPFS store open');
+    ok(await page.evaluate(() => window.VANADIUM.state.caps.ok === true && !!window.VANADIUM.state.vfs), 'browser ready + OPFS store open');
 
     console.log('\nSample project: create draft');
     await page.getByRole('button', { name: /try a sample project/i }).first().click();
@@ -101,10 +101,10 @@ async function main() {
     await page.waitForFunction(() => /make the video/i.test(document.querySelector('#main')?.innerText || '') && /create draft/i.test(document.querySelector('#main')?.innerText || ''), null, { timeout: 10000 });
     ok(true, 'project page shows Make the video panel');
     await page.getByRole('button', { name: /^create draft$/i }).click();
-    await page.waitForFunction(() => !!window.RHENIUM.state.job, null, { timeout: 5000 });
+    await page.waitForFunction(() => !!window.VANADIUM.state.job, null, { timeout: 5000 });
     ok(true, 'render starts and shows progress panel');
     await waitDraft('draft:');
-    const firstMeta = await page.evaluate(() => window.RHENIUM.state.latestExport);
+    const firstMeta = await page.evaluate(() => window.VANADIUM.state.latestExport);
     ok(firstMeta.width === 540 && firstMeta.height === 960, 'draft is half size 540x960', JSON.stringify({ w: firstMeta.width, h: firstMeta.height }));
     ok(firstMeta.kind === 'draft' && firstMeta.file.endsWith('.draft.mp4'), 'draft recorded in meta.json', firstMeta.file);
     ok(Math.abs(firstMeta.duration - 7) < 0.25, 'draft includes 4 s clip + 3 s end card (~7 s)', String(firstMeta.duration));
@@ -120,13 +120,13 @@ async function main() {
     const srt = '1\n00:00:00,500 --> 00:00:01,500\nHello world this is a test.\n';
     const srtPath = join(OUT, 'sample.srt'); writeFileSync(srtPath, srt);
     await page.locator('input[type=file][accept*=".srt"]').setInputFiles(srtPath);
-    await page.waitForFunction(() => window.RHENIUM.state.flash?.title === 'Transcript ready', null, { timeout: 10000 });
-    ok((await page.evaluate(() => window.RHENIUM.state.transcript.count)) === 6, 'transcript imported (6 words)');
-    const wordsSaved = await page.evaluate(async () => await window.RHENIUM.state.vfs.readJson('sample-interview', 'src/words.json'));
+    await page.waitForFunction(() => window.VANADIUM.state.flash?.title === 'Transcript ready', null, { timeout: 10000 });
+    ok((await page.evaluate(() => window.VANADIUM.state.transcript.count)) === 6, 'transcript imported (6 words)');
+    const wordsSaved = await page.evaluate(async () => await window.VANADIUM.state.vfs.readJson('sample-interview', 'src/words.json'));
     ok(Array.isArray(wordsSaved.words) && wordsSaved.words.length === 6, 'words saved in OPFS src/words.json');
     await page.getByRole('button', { name: /^create draft$/i }).click();
     await waitDraft('auto-cut draft:');
-    const secondMeta = await page.evaluate(() => window.RHENIUM.state.latestExport);
+    const secondMeta = await page.evaluate(() => window.VANADIUM.state.latestExport);
     ok(secondMeta.duration < 5.5, 'auto-cut draft is shorter after cutting to the words + end card', String(secondMeta.duration));
     ok(secondMeta.words > 0 && secondMeta.captions !== 'off', 'draft used transcript words/captions');
     const cutFile = await saveExport(page, 'sample-interview', secondMeta.file, join(OUT, 'sample-cut-draft.mp4'));
@@ -139,22 +139,22 @@ async function main() {
 
     console.log('\nFull quality export');
     await page.getByRole('button', { name: /export full quality/i }).click();
-    await page.waitForFunction(() => window.RHENIUM.state.job === null && window.RHENIUM.state.flash?.title === 'Export finished', null, { timeout: 90000 });
-    const fullMeta = await page.evaluate(() => window.RHENIUM.state.latestExport);
+    await page.waitForFunction(() => window.VANADIUM.state.job === null && window.VANADIUM.state.flash?.title === 'Export finished', null, { timeout: 90000 });
+    const fullMeta = await page.evaluate(() => window.VANADIUM.state.latestExport);
     ok(fullMeta.kind === 'export' && fullMeta.file === 'exports/sample-interview.mp4', 'full export saved to exports/sample-interview.mp4', fullMeta.file);
     ok(fullMeta.width === 1080 && fullMeta.height === 1920, 'full export is 1080x1920', JSON.stringify({ w: fullMeta.width, h: fullMeta.height }));
     const fullFile = await saveExport(page, 'sample-interview', fullMeta.file, join(OUT, 'sample-full.mp4'));
     const probe3 = ffprobe(fullFile);
     ok(probe3.streams?.some(s => s.type === 'video' && s.codec === 'h264' && s.width === 1080 && s.height === 1920), 'ffprobe: full export H.264 1080x1920', JSON.stringify(probe3.streams));
     ok(ffmpegCheck(fullFile), 'ffmpeg full decode check passes on full export');
-    const projectExports = await page.evaluate(async () => await window.RHENIUM.state.vfs.readJson('sample-interview', 'meta.json'));
+    const projectExports = await page.evaluate(async () => await window.VANADIUM.state.vfs.readJson('sample-interview', 'meta.json'));
     ok(projectExports.exports.length === 2 && projectExports.exports.some(e => e.kind === 'export') && projectExports.exports.some(e => e.kind === 'draft'), 'meta.json lists draft and full export');
 
     console.log('\nManual two-clip fade transition export');
     const fadeRes = await page.evaluate(async () => {
       const { createProject, readProject, savePreset } = await import('/js/store/projects.js');
       const { exportProject } = await import('/js/render/export.js');
-      const vfs = window.RHENIUM.state.vfs;
+      const vfs = window.VANADIUM.state.vfs;
       const blob = await (await fetch('/sample/sample.mp4')).blob();
       const file = new File([blob], 'fade-sample.mp4', { type: 'video/mp4' });
       await createProject(vfs, { name: 'fade-test', title: 'Fade test', kind: 'interview', options: {}, media: [{ name: file.name, size: file.size, type: file.type, file, handle: null, role: 'main' }] });
