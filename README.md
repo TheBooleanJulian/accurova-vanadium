@@ -11,6 +11,12 @@ read if `~/.accurova-vanadium` does not exist yet).
 Brand look: black / cyan / magenta; Orbitron + Exo 2 + Share Tech Mono for the reel HUD, Chakra Petch +
 IBM Plex Sans for interviews/presentations, JetBrains Mono in the studio UI (all SIL OFL, bundled in `fonts/`).
 
+<!-- tbj:badges:start · managed by thebooleanjulian-brand — edits inside are overwritten -->
+[![License](https://img.shields.io/badge/license-AGPLv3%20%2F%20Commercial-00E5FF)](LICENSE)
+[![thebooleanjulian.dev](https://img.shields.io/badge/by-thebooleanjulian.dev-05060D)](https://thebooleanjulian.dev)
+[![Accurova](https://img.shields.io/badge/part%20of-Accurova-00E5FF)](https://accurova.com)
+<!-- tbj:badges:end -->
+
 ## Accurova Vanadium Studio (the UI)
 **Double-click `studio.bat`** (first time on a laptop: `polaroid-reel\setup.bat`). It opens the editor at
 **https://rhenium.accurova.com** in the browser. Same thing by hand: `python studio.py`.
@@ -206,3 +212,11 @@ This project is dual licensed.
 - **Community Edition** — [GNU Affero General Public License v3 (AGPLv3)](LICENSE). Free to use, modify, and self-host. If you distribute a modified version or run it as a network service, you must make the corresponding source available.
 - **Commercial License** — for organisations that want to embed, modify, or distribute this software without AGPLv3's obligations. See [COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md).
 <!-- tbj:license:end -->
+
+<!-- tbj:footer:start · managed by thebooleanjulian-brand — edits inside are overwritten -->
+---
+
+<div align="center">
+<sub>An <a href="https://accurova.com">Accurova</a> tool · Built by <a href="https://github.com/TheBooleanJulian">@TheBooleanJulian</a> · <a href="https://thebooleanjulian.dev">thebooleanjulian.dev</a></sub>
+</div>
+<!-- tbj:footer:end -->
