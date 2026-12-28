@@ -68,9 +68,9 @@ export function validatePicked(kind, files) {
   }
   if (unknown.length) warnings.push({ kind: 'warn', title: `${unknown.length} file${unknown.length === 1 ? '' : 's'} skipped`, body: `${unknown.slice(0, 3).map(f => baseName(f.name)).join(', ')}${unknown.length > 3 ? '…' : ''} — not a supported video or photo.` });
   const big = media.filter(f => (f.size || 0) > 2e9);
-  if (big.length) warnings.push({ kind: 'warn', title: 'Large files will use a lighter copy', body: `${big.length} file${big.length === 1 ? ' is' : 's are'} over 2 GB. Rhenium will make a smaller proxy first so editing stays smooth.` });
+  if (big.length) warnings.push({ kind: 'warn', title: 'Large files will use a lighter copy', body: `${big.length} file${big.length === 1 ? ' is' : 's are'} over 2 GB. Vanadium will make a smaller proxy first so editing stays smooth.` });
   const odd = media.filter(f => ['mov', 'mkv', 'avi', 'mts', 'm2ts', 'heic', 'heif'].includes(extOf(f.name)));
-  if (odd.length) warnings.push({ kind: 'info', title: 'Some formats need converting first', body: `${odd.slice(0, 3).map(f => baseName(f.name)).join(', ')} may not play directly in the browser; Rhenium will convert ${odd.length === 1 ? 'it' : 'them'} to a working copy automatically.` });
+  if (odd.length) warnings.push({ kind: 'info', title: 'Some formats need converting first', body: `${odd.slice(0, 3).map(f => baseName(f.name)).join(', ')} may not play directly in the browser; Vanadium will convert ${odd.length === 1 ? 'it' : 'them'} to a working copy automatically.` });
   return { ok, media, summary, messages: warnings };
 }
 

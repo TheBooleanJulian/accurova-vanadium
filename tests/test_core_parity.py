@@ -50,7 +50,7 @@ const out = {{ edl: res, grades: grades.map(g => gradeMatrix(g)), rot: [rotZoom(
     splits: ['short text', 'hello world again', 'one two three four five six'].map(t => splitLines(t, 10)),
     cues: lineCues(words, 20, 2, 6, 0.8),
     events: wordEvents(words, 2, 22),
-    clean: [cleanWord('um,', {{}}, true), cleanWord('acurova', {{ acurova: 'Accurova' }}), cleanWord('rhenium.', {{ rhenium: 'Rhenium' }}, false)],
+    clean: [cleanWord('um,', {{}}, true), cleanWord('acurova', {{ acurova: 'Accurova' }}), cleanWord('rhenium.', {{ rhenium: 'Vanadium' }}, false)],
     prep: prepWords({{ length: 2 }} && words.slice(0, 8), {{ w0: 'Zero' }}, false),
   }} }};
 console.log(JSON.stringify(out));
@@ -114,7 +114,7 @@ def test_core_subs_match_python():
         assert got[0] == pytest.approx(want[0]) and got[1] == pytest.approx(want[1])
         assert got[2] == want[2] and got[3] == want[3]
     # clean / prep_words
-    fixes = {'acurova': 'Accurova', 'rhenium': 'Rhenium'}
+    fixes = {'acurova': 'Accurova', 'rhenium': 'Vanadium'}
     assert js['clean'] == [captions.clean('um,', {}, True), captions.clean('acurova', fixes, False), captions.clean('rhenium.', fixes, False)]
     py_prep = _tuples(subs.prep_words(WORDS[:8], {'w0': 'Zero'}, False))
     assert js['prep'] == py_prep

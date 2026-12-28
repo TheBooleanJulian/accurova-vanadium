@@ -130,7 +130,7 @@ export function parseProjectFile(input) {
   if (typeof obj === 'string') {
     try { obj = JSON.parse(obj); } catch { throw new Error('This project file is not valid JSON.'); }
   }
-  if (!obj || typeof obj !== 'object') throw new Error('This project file is empty or not a Rhenium project.');
+  if (!obj || typeof obj !== 'object') throw new Error('This project file is empty or not a Vanadium project.');
   const wrapper = obj.format === 'rhenium-project' ? obj : null;
   const bundle = wrapper ? obj.bundle : (obj.bundle && typeof obj.bundle === 'object' ? obj.bundle : obj);
   if (!bundle || bundle.v !== 1) throw new Error('Unsupported project file version.');

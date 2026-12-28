@@ -269,7 +269,7 @@ def analyse_audio(path: Path) -> dict:
 
 
 def cache_dir() -> Path:
-    d = Path.home() / ".accurova-rhenium" / "cache" / "highlights"
+    d = Path.home() / ".accurova-vanadium" / "cache" / "highlights"
     d.mkdir(parents=True, exist_ok=True)
     return d
 
@@ -631,7 +631,7 @@ def snap_to_beats(selected: list[Shot], music: Path, s: Settings) -> None:
     """Snap each window end to the nearest beat within +-0.4 s (min window 1.5 s)."""
     try:
         sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-        import beats as bt  # Rhenium's beat finder (numpy)
+        import beats as bt  # Vanadium's beat finder (numpy)
         grid = bt.detect(music)
     except Exception:
         return

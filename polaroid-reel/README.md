@@ -204,7 +204,7 @@ generated**: every pixel in the video is still the photo, only moved, layered an
 | Depth reveal | The next photo builds up far to near: room first, people last |
 | Zoom-through | The camera rushes into the subject, a flash, and the next photo arrives from inside its subject |
 | Match cut | Two similar-looking shots in a row: the new subject starts where the old one was, then settles |
-| Cuts on the beat | With `-m`, every cut lands on a beat (Rhenium's `beats.py`), in even groups of beats |
+| Cuts on the beat | With `-m`, every cut lands on a beat (Vanadium's `beats.py`), in even groups of beats |
 | Depth whiteout | The last photo turns white from the back of the room to the front, then the logo |
 
 ```bash
@@ -229,7 +229,7 @@ Or `make_reel_4.bat`, or the **Cinematic** tab in the Studio (with a **Stills** 
 | `--limit`, `--order`, `--size`, `--fps`, `--preview`, `--best` | | Same as template 1 |
 
 **Setup:** `setup.bat` installs `onnxruntime` (`requirements-ai.txt`) and downloads the two models (~280 MB, once) into
-`%USERPROFILE%\.accurova-rhenium\models`. Analysis is cached per photo, so only the first render of a folder pays for
+`%USERPROFILE%\.accurova-vanadium\models`. Analysis is cached per photo, so only the first render of a folder pays for
 it (about 2 s a photo on a 2-core CPU). On a Windows PC with a DirectX 12 GPU, `pip install onnxruntime-directml` in
 place of `onnxruntime` makes it faster. Without onnxruntime or the models the template still runs: flat moves and
 dissolves only.
@@ -268,13 +268,13 @@ python highlight_reel.py "D:/Event/videos" --render --size 1080x1920 --loudness 
 ```
 
 Audio modes (`--audio`): `duck` (default) keeps source audio over music ducked by sidechain;
-`music` is music only; `source` drops the music. With music, cut points snap to Rhenium's beat
+`music` is music only; `source` drops the music. With music, cut points snap to Vanadium's beat
 grid (`--no-beat-cuts` disables). Music licensing is the operator's responsibility. The render
 writes `<output>.rendering.mp4` and swaps it in only on success; the manifest records the
 measured loudness against target.
 
 Or drag a video folder onto `make_reel_5.bat`. Analysis is cached per file under
-`~/.accurova-rhenium/cache/highlights/` (path + size + mtime + params), so re-runs are seconds.
+`~/.accurova-vanadium/cache/highlights/` (path + size + mtime + params), so re-runs are seconds.
 Needs ffmpeg ≥ 5.1 (`blurdetect`); without it, sharpness falls back to a Laplacian estimate and the
 manifest says so. Shots under 0.8 s merge into a neighbour; the sheet flags shots too short to use
 after 0.4 s handles. Chronology: `creation_time` tag, then file mtime, then name (`--order name`

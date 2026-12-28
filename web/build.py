@@ -1,4 +1,4 @@
-"""Builds web/dist: the browser-only Rhenium app served at rhenium.accurova.com (see wrangler.jsonc).
+"""Builds web/dist: the browser-only Vanadium app served at rhenium.accurova.com (see wrangler.jsonc).
 
 Published files: the guided shell (studio/app), its shared modules (studio/js), the fonts the page uses
 and the vendored browser libraries (web/vendor). Processing and projects live in the visitor's browser;

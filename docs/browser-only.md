@@ -1,4 +1,4 @@
-# Browser-only Accurova Rhenium — technical design
+# Browser-only Accurova Vanadium — technical design
 
 Status: **draft for approval** (2026-12-16). Phase 0 spike built and measured 2026-12-17 (§12).
 Phase 1 foundation built 2026-12-17 (§13).
@@ -357,7 +357,7 @@ narrow the plan early.
 
 Checked 2026-12-17. OpenCut is a strong existence proof that browser-only video editing works
 (Browser WebCodecs/WASM, footage stays on device, MIT licensed). Recommendation: **do not fork it
-as the Rhenium editor; borrow its stack lessons and the underlying media library instead.**
+as the Vanadium editor; borrow its stack lessons and the underlying media library instead.**
 
 What it is today
 - `opencut.app` runs the **classic** version, archived at `OpenCut-app/opencut-classic` (React/
@@ -368,8 +368,8 @@ What it is today
   API, desktop/mobile/browser from one codebase. Not ready to take over yet, not accepting outside
   contributions while the architecture is designed.
 
-Why it is not a drop-in for Rhenium
-- It is a **generic CapCut-style timeline editor**. Rhenium's value is the preset-driven pipeline:
+Why it is not a drop-in for Vanadium
+- It is a **generic CapCut-style timeline editor**. Vanadium's value is the preset-driven pipeline:
   transcript-based auto cuts (`cuts.py`), captions/chapter rules (`subs.py`), branded cards
   (`cards.py`), reel HUD presets (`reel.py`, `kit.py`), polaroid recap, beat snapping, and the
   project JSON/bundle model. None of that exists in OpenCut; porting it is the same JS rewrite
@@ -396,7 +396,7 @@ What to take from it
 
 ## 11. UX: dummy-proof by default, editor on demand
 
-Without a familiar CapCut-style editor as the front door, Rhenium's own UI has to carry the user.
+Without a familiar CapCut-style editor as the front door, Vanadium's own UI has to carry the user.
 The rule: **nobody should need to know what an EDL, preset, proxy, lower third, LUFS or b-roll is.**
 They choose what they're making, hand over footage, answer two or three plain questions, watch a
 preview, and export. The existing timeline/transcript editor does not go away — it becomes the
@@ -420,7 +420,7 @@ separate toy renderer — it sets the same preset fields the editor does, with g
    - **Interview or talk** — "Drop in a recording; we cut the pauses, add captions and chapters"
      (pick a video; presentation vs interview auto-suggested from orientation/length, user can
      override).
-   - **Branded reel** — "Use one of your Rhenium styles" (preset gallery with preview thumbnails).
+   - **Branded reel** — "Use one of your Vanadium styles" (preset gallery with preview thumbnails).
    Below: **Recent projects** (thumbnail, "last opened", resume button), plus a small
    "Recent/Trash" and sign-in status. No empty dashboard: first visit shows a 3-step strip
    ("Pick footage → Review the draft → Export") and an optional "Try a sample project" button with
@@ -594,7 +594,7 @@ Model files cached in the browser profile between runs.
   cached load is 0.6–1.7 s. `base.en` is ~139 MB fp16 / ~73 MB q8 and `small.en` is larger still.
   Hosting models ourselves (R2/CDN, §9.2) with progress, size warning, cancel/resume and browser
   cache is a **must**, not an optimization.
-- **Accuracy:** `tiny.en` misheard "Accurova Rhenium" as "Acurovarinium"/"Acurovariniam" (and
+- **Accuracy:** `tiny.en` misheard "Accurova Vanadium" as "Acurovarinium"/"Acurovariniam" (and
   "browser" as "Browser" etc.), which is fine for a speed probe but not acceptable for brand-name
   captions. Default should be `base.en`/`small.en`; keep the model picker and SRT import.
 - **Verdict: Whisper in a Worker is feasible with good speed and word timings.** The `wasm`

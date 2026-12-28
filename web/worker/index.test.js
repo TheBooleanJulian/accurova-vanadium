@@ -6,7 +6,7 @@ import worker from './index.js';
 const ORIGIN = 'https://rhenium.accurova.com';
 const b64url = (s) => Buffer.from(s).toString('base64url');
 
-// In-memory stand-in for accurova_rhenium.projects, answering the Worker's few queries by their text.
+// In-memory stand-in for accurova_vanadium.projects, answering the Worker's few queries by their text.
 let rows;
 function fakeSql(strings, ...v) {
   const q = strings.join('?').replace(/\s+/g, ' ').trim();

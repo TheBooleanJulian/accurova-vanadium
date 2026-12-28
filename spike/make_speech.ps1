@@ -7,7 +7,7 @@ $voice = $synth.GetInstalledVoices() | Where-Object { $_.Enabled } | Select-Obje
 if ($voice) { $synth.SelectVoice($voice.VoiceInfo.Name) }
 $synth.Rate = -1
 $lines = @(
-  'Welcome to the Accurova Rhenium browser benchmark.',
+  'Welcome to the Accurova Vanadium browser benchmark.',
   'Today we are testing whether a short interview can be edited entirely inside a web browser.',
   'You open the page, choose your recording, and the tool finds the pauses and removes the filler words.',
   'Captions are styled automatically, and a title card is added at the start.',
