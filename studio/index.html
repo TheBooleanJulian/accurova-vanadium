@@ -302,7 +302,7 @@ dialog::backdrop { background: var(--scrim); }
 <div class="shell">
   <header class="shell__title">
     <div class="shell__brand"><span class="shell__mark" aria-hidden="true"></span><span>Accurova Vanadium</span></div>
-    <div class="row" style="gap:8px"><span id="account"></span><button class="btn btn--ghost btn--sm" id="theme" type="button" title="Switch theme">Light</button></div>
+    <div class="row" style="gap:8px"><button class="btn btn--ghost btn--sm" id="theme" type="button" title="Switch theme">Light</button></div>
   </header>
   <nav class="shell__side" id="nav" aria-label="Sections"></nav>
   <main class="shell__main" id="main"></main>
@@ -317,13 +317,11 @@ dialog::backdrop { background: var(--scrim); }
 
 <script>
 'use strict';
-/* Two ways to open this page. Served by studio.py on this device: the token is written in at load, the API is this
-   origin. Served by the website (rhenium.accurova.com): the page is only the interface; it finds
-   studio.py running on the device it is open on (127.0.0.1) and pairs with it, so files and processing stay local. */
+/* Served by studio.py on this device: the token is written in at load, and the API is this origin.
+   The website does not use this page; it runs in the browser on its own. */
 const BAKED_TOKEN = '__TOKEN__';
-const HOSTED = !['127.0.0.1', 'localhost'].includes(location.hostname);
 const API_VERSION = 2;                       // must match studio.py's API_VERSION
-let TOKEN = HOSTED ? '' : BAKED_TOKEN, BASE = '', HELPER = null;
+const TOKEN = BAKED_TOKEN, BASE = '';
 
 /* ================================================================ helpers */
 const $ = (s, el = document) => el.querySelector(s);
@@ -367,241 +365,16 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('rhenium-' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('rhenium-' + k, JSON.stringify(v)); } catch (e) {} },
 };
-async function api(path, body, again = HOSTED) {
+async function api(path, body) {
   let r;
   try { r = await fetch(BASE + path, { method: body ? 'POST' : 'GET', headers: { 'X-Token': TOKEN, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }); }
-  catch (e) {                                // website: the studio window was closed or restarted
-    if (again && await pairHelper()) return api(path, body, false);
-    throw new Error(HOSTED ? 'Lost the connection to the studio on this device. Is its window (studio.bat) still open?' : String(e.message || e));
-  }
-  if (r.status === 403 && again && await pairHelper()) return api(path, body, false);   // restarted: new token
+  catch (e) { throw new Error(String(e.message || e)); }
   let j; try { j = await r.json(); } catch (e) { j = { error: `Bad response (${r.status})` }; }
   if (!r.ok) throw new Error(j.error || `Request failed (${r.status})`);
-  if (body && body.name && SYNC_ON.has(path)) scheduleSync(body.name);       // saved edits follow to your account
   return j;
 }
-const SYNC_ON = new Set(['/api/save', '/api/transcript', '/api/notes']);
 const media = p => `${BASE}/media?t=${encodeURIComponent(TOKEN)}&p=${encodeURIComponent(p)}`;
 
-/* website only: find studio.py on this device (it takes the first free port from 8765) */
-async function findHelper() {
-  const ask = p => fetch(`http://127.0.0.1:${p}/api/pair`, { cache: 'no-store' })
-    .then(r => r.ok ? r.json() : null).then(j => j && (j.app === 'accurova-vanadium' || j.app === 'accurova-rhenium' || j.app === 'tbj-reels') ? { ...j, port: p } : null).catch(() => null);
-  const last = store.get('helper-port', 8765);
-  const hit = await ask(last);
-  if (hit) return hit;
-  const found = await Promise.all(Array.from({ length: 20 }, (_, i) => 8765 + i).filter(p => p !== last).map(ask));
-  return found.find(Boolean) || null;
-}
-async function pairHelper() {
-  const f = await findHelper();
-  if (!f) return false;
-  HELPER = f; TOKEN = f.token; BASE = `http://127.0.0.1:${f.port}`; store.set('helper-port', f.port);
-  return true;
-}
-function viewConnect(tries) {
-  const steps = h('ol', { class: 'body-sm', style: 'margin:0;padding-left:1.2em;display:grid;gap:6px' },
-    h('li', {}, 'Open the studio on this device: double-click ', h('span', { class: 'mono' }, 'studio.bat'), ' in the accurova-vanadium folder, and keep its window open.'),
-    h('li', {}, 'If your browser asks to let this site use apps or devices on your network, choose ', h('strong', {}, 'Allow'), '. That lets this page talk to the studio on this device, and nothing else.'),
-    h('li', {}, 'First time on this device: download the tool from ', h('a', { href: 'https://github.com/TheBooleanJulian/accurova-vanadium', target: '_blank', rel: 'noopener' }, 'GitHub'), ' and double-click ', h('span', { class: 'mono' }, 'polaroid-reel\\setup.bat'), ' once (Windows; installs Python, ffmpeg and the transcriber).'));
-  return h('section', { class: 'panel col', style: 'max-width:640px' },
-    h('h2', { class: 'panel__title' }, 'Connect to the studio on this device'),
-    h('span', { class: 'body-sm' }, 'This website is only the editor. Your footage, renders and transcription stay on the device you are using, run by the studio program.'),
-    steps,
-    h('div', { class: 'row', style: 'gap:12px;align-items:center' },
-      h('button', { class: 'btn btn--primary', type: 'button', onclick: () => CONNECT.wake && CONNECT.wake() }, 'Try again'),
-      h('span', { class: 'field__help', 'aria-live': 'polite' }, tries > 1 ? `Looking every few seconds (tried ${tries} times).` : 'Looking for it now.')),
-    h('span', { class: 'field__help' }, 'Studio window open but still not found? It may be older than this website: update the folder (Drive or git pull), then close and reopen studio.bat.'));
-}
-const CONNECT = { wake: null };
-async function connectHelper() {             // keeps looking until the studio answers
-  for (let tries = 1; ; tries++) {
-    if (await pairHelper()) return;
-    $('#main').replaceChildren(viewConnect(tries));
-    await new Promise(res => { CONNECT.wake = res; setTimeout(res, 3000); });
-  }
-}
-
-/* ---- your account (website only): Google sign-in, and a copy of each interview / presentation project's edit,
-   transcript and notes, so it opens on every device you sign in on. Footage and renders stay on each device; a
-   project that arrives from another device finds this device's copy of its files by name + size, or asks once. */
-const ACC = { configured: false, clientId: null, user: null, cloud: null };      // cloud: [{name, kind, size, updated_at, device}]
-const SYNCABLE = k => k === 'interview' || k === 'presentation';
-const whenIso = s => { const d = new Date(s); return isNaN(d) ? '–' : d.toLocaleDateString('en-SG', { day: '2-digit', month: 'short' }) + ' ' + d.toTimeString().slice(0, 5); };
-async function cloudFetch(path, init = {}) {
-  const r = await fetch(path, { credentials: 'same-origin', ...init, headers: { 'Content-Type': 'application/json', ...(init.headers || {}) } });
-  if (r.status === 401) { ACC.user = null; renderAccount(); }
-  return r;
-}
-async function cloudJson(path, init) {
-  const r = await cloudFetch(path, init);
-  let j; try { j = await r.json(); } catch (e) { j = { error: `Bad response (${r.status})` }; }
-  if (!r.ok) throw Object.assign(new Error(j.error || `Request failed (${r.status})`), { status: r.status });
-  return j;
-}
-async function loadAccount() {
-  if (!HOSTED) return;
-  try { const me = await (await fetch('/auth/me', { credentials: 'same-origin' })).json(); ACC.configured = !!me.configured; ACC.clientId = me.client_id || null; ACC.user = me.user || null; } catch (e) {}
-  if (new URLSearchParams(location.search).get('signin') === 'failed') {
-    flash('warning', 'Sign-in did not finish', 'Try again. If it keeps failing, Google sign-in may not be set up on this site yet.');
-    history.replaceState(null, '', location.pathname + location.hash);
-  }
-  renderAccount();
-  if (ACC.user) await refreshCloud();
-}
-async function refreshCloud() { try { ACC.cloud = (await cloudJson('/cloud/projects')).projects; } catch (e) { ACC.cloud = null; } }
-
-let gisLoading = null;
-function loadGis() {
-  if (window.google && window.google.accounts) return Promise.resolve();
-  gisLoading = gisLoading || new Promise((resolve, reject) => {
-    const el = document.createElement('script');
-    el.src = 'https://accounts.google.com/gsi/client'; el.async = true;
-    el.onload = resolve; el.onerror = reject; document.head.append(el);
-  });
-  return gisLoading;
-}
-function signInSlot() {
-  const slot = h('span', { title: 'See your projects on every device' });
-  loadGis().then(() => {
-    window.google.accounts.id.initialize({ client_id: ACC.clientId, callback: async ({ credential }) => {
-      const r = await fetch('/auth/google', { method: 'POST', credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ credential }) });
-      if (r.ok) { await loadAccount(); render(); } else flash('warning', 'Sign-in did not finish', 'Try again.');
-    } });
-    window.google.accounts.id.renderButton(slot, { type: 'standard', theme: 'filled_black', size: 'medium', text: 'signin_with' });
-  }).catch(() => slot.replaceChildren());
-  return slot;
-}
-function renderAccount() {
-  const slot = $('#account'); if (!slot) return;
-  if (!HOSTED || !ACC.configured) { slot.replaceChildren(); return; }
-  slot.replaceChildren(ACC.user
-    ? h('span', { class: 'row', style: 'gap:8px' },
-        h('span', { class: 'mono-sm muted', title: 'Projects you keep in your account open on every device you sign in on' }, ACC.user.email),
-        h('a', { class: 'btn btn--ghost btn--sm', href: '/auth/logout' }, 'Sign out'))
-    : signInSlot());
-}
-function syncState(local, c) {     // local: /api/bundle result (or null), c: the account's row (or undefined)
-  if (!local) return c ? 'cloud-only' : 'none';
-  const rec = ACC.user ? (local.sync || {})[ACC.user.email] : null;
-  if (!c) return rec ? 'removed' : 'local-only';
-  if (!rec) return 'unlinked';
-  const mine = local.hash !== rec.hash, theirs = c.updated_at !== rec.updated_at;
-  return mine && theirs ? 'conflict' : mine ? 'push' : theirs ? 'pull' : 'same';
-}
-async function pushProject(name, force) {
-  const local = await api('/api/bundle?name=' + encodeURIComponent(name));
-  const rec = (local.sync || {})[ACC.user.email];
-  const q = new URLSearchParams({ kind: local.bundle.kind, device: (HELPER && HELPER.device) || '', base: force ? 'force' : (rec ? rec.updated_at : '') });
-  const r = await cloudJson(`/cloud/projects/${encodeURIComponent(name)}?${q}`, { method: 'PUT', body: JSON.stringify(local.bundle) });
-  await api('/api/synced', { name, account: ACC.user.email, updated_at: r.updated_at, hash: local.hash });
-  return r;
-}
-async function pullProject(name) {
-  const r = await cloudFetch(`/cloud/projects/${encodeURIComponent(name)}`);
-  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `Download failed (${r.status})`);
-  const bundle = JSON.parse(await r.text());
-  return api('/api/bundle', { bundle, account: ACC.user.email, updated_at: r.headers.get('X-Updated-At') });
-}
-const missingNote = m => m && m.length ? ` ${m.length} file${m.length > 1 ? 's' : ''} it uses ${m.length > 1 ? 'are' : 'is'} not on this device yet: open it and use Find files.` : '';
-let syncTimer = null;
-function scheduleSync(name) {      // after a save: only projects you keep in your account
-  if (!HOSTED || !ACC.user || !(ACC.cloud || []).some(c => c.name === name)) return;
-  clearTimeout(syncTimer);
-  syncTimer = setTimeout(async () => {
-    try { await pushProject(name); await refreshCloud(); setSaveState('Saved and synced ' + new Date().toTimeString().slice(0, 5)); }
-    catch (e) {
-      if (e.status === 409) flash('warning', 'Changed on another device too', `"${name}" was saved on another device since this one last synced. Open Projects to choose which version to keep.`);
-      else setSaveState('Saved here; not synced (' + e.message + ')');
-    }
-  }, 4000);
-}
-async function checkOnOpen(name) { // opening a project: bring in a newer copy from your account if nothing changed here
-  if (!HOSTED || !ACC.user) return;
-  try {
-    await refreshCloud();
-    const c = (ACC.cloud || []).find(x => x.name === name); if (!c) return;
-    const local = await api('/api/bundle?name=' + encodeURIComponent(name));
-    const st = syncState(local, c);
-    if (st === 'pull' && !saving && undo.length === 0 && S.P && S.P.name === name) {
-      const r = await pullProject(name);
-      flash('info', 'Updated from your account', `Saved on ${c.device || 'another device'} at ${whenIso(c.updated_at)}.` + missingNote(r.missing));
-      await reloadProject();
-    } else if (st === 'conflict' || st === 'unlinked') {
-      flash('warning', 'Two versions of this project', 'It was changed here and in your account. Open Projects to choose which version to keep.');
-    } else if (st === 'push') scheduleSync(name);
-  } catch (e) {}
-}
-const SYNC_LABEL = { 'local-only': 'Only on this device', 'cloud-only': 'Only in your account', same: 'Up to date', push: 'Newer here',
-  pull: 'Newer in your account', conflict: 'Changed in both places', unlinked: 'In both, never synced here', removed: 'Removed from your account' };
-function accountPanel() {
-  if (!HOSTED || !ACC.configured) return null;
-  const sec = h('section', { class: 'panel col', style: 'padding:0' },
-    h('h2', { class: 'panel__title', style: 'padding: var(--space-4) var(--space-4) 0' }, 'Your account'));
-  if (!ACC.user) {
-    sec.append(h('div', { class: 'col', style: 'padding: 0 var(--space-4) var(--space-4)' },
-      h('span', { class: 'body-sm' }, 'Sign in with Google to open your interview and presentation projects on every device. Only the edit, the transcript and your notes go to your account; footage and renders stay on each device.'),
-      h('div', { class: 'row' }, signInSlot())));
-    return sec;
-  }
-  const body = h('div', { class: 'empty body-sm' }, 'Checking your account');
-  sec.append(body);
-  fillAccountPanel(body);
-  return sec;
-}
-async function fillAccountPanel(body) {
-  await refreshCloud();
-  if (!ACC.cloud) { body.replaceChildren(alertBox('warning', 'Could not reach your account', 'Check the connection and reload the page.')); return; }
-  const local = S.state.projects.filter(p => SYNCABLE(p.kind));
-  const names = [...new Set([...local.map(p => p.name), ...ACC.cloud.map(c => c.name)])].sort();
-  const rows = await Promise.all(names.map(async n => {
-    let lb = null;
-    if (local.some(p => p.name === n)) { try { lb = await api('/api/bundle?name=' + encodeURIComponent(n)); } catch (e) {} }
-    const c = ACC.cloud.find(x => x.name === n);
-    return { n, c, st: syncState(lb, c) };
-  }));
-  const act = (label, fn, opts = {}) => h('button', { class: 'btn btn--sm' + (opts.primary ? ' btn--primary' : '') + (opts.danger ? ' btn--danger' : ''), type: 'button', onclick: async e => {
-    if (opts.confirm && !confirm(opts.confirm)) return;
-    e.target.disabled = true;
-    try { const msg = await fn(); if (msg) flash(msg[0], msg[1], msg[2]); }
-    catch (err) { fail(err); }
-    await refreshStateOnce(); render();
-  } }, label);
-  const up = (n, force) => async () => { await pushProject(n, force); return ['success', 'In your account', `"${n}" now opens on every device you sign in on.`]; };
-  const down = n => async () => { const r = await pullProject(n); return ['success', 'Downloaded to this device', `"${n}" is ready to open.` + missingNote(r.missing)]; };
-  const actions = ({ n, st }) => ({
-    'local-only': [act('Upload', up(n), { primary: true })],
-    'cloud-only': [act('Download', down(n), { primary: true })],
-    push: [act('Upload', up(n), { primary: true })],
-    pull: [act('Download', down(n), { primary: true })],
-    conflict: [act("Keep this device's", up(n, true), { confirm: `Replace the copy in your account with this device's version of "${n}"?` }),
-      act("Use the account's", down(n), { confirm: `Replace this device's version of "${n}" with the one in your account? (The old edit is kept in work/backup.)` })],
-    unlinked: [act("Keep this device's", up(n, true), { confirm: `Replace the copy in your account with this device's version of "${n}"?` }),
-      act("Use the account's", down(n), { confirm: `Replace this device's version of "${n}" with the one in your account? (The old edit is kept in work/backup.)` })],
-    removed: [act('Upload again', up(n, true))],
-    same: [],
-  }[st] || []).concat(ACC.cloud.some(c => c.name === n) ? [act('Remove from account', async () => {
-    await cloudJson(`/cloud/projects/${encodeURIComponent(n)}`, { method: 'DELETE' });
-    return ['info', 'Removed from your account', `"${n}" stays on any device that has it.`];
-  }, { danger: true, confirm: `Remove "${n}" from your account? Devices that have it keep their copy.` })] : []);
-  const onlyHere = rows.filter(r => r.st === 'local-only');
-  body.className = 'col';
-  body.replaceChildren(
-    h('span', { class: 'body-sm', style: 'padding: 0 var(--space-4)' }, `Signed in as ${ACC.user.email}. Projects in your account sync after each save. Footage stays on each device.`),
-    onlyHere.length > 1 ? h('div', { class: 'row', style: 'padding: 0 var(--space-4)' }, act(`Upload all ${onlyHere.length} projects only on this device`, async () => {
-      for (const r of onlyHere) await pushProject(r.n);
-      return ['success', 'In your account', `${onlyHere.length} projects uploaded.`];
-    })) : null,
-    rows.length ? h('table', { class: 'table' },
-      h('thead', {}, h('tr', {}, h('th', {}, 'Project'), h('th', {}, 'Status'), h('th', {}, 'Last saved to account'), h('th', {}, ''))),
-      h('tbody', {}, rows.map(r => h('tr', {},
-        h('td', {}, r.n),
-        h('td', {}, h('span', { class: 'badge' + ({ same: ' badge--success', conflict: ' badge--warning', unlinked: ' badge--warning' }[r.st] || '') }, SYNC_LABEL[r.st] || r.st)),
-        h('td', {}, r.c ? `${whenIso(r.c.updated_at)}${r.c.device ? ' · ' + r.c.device : ''}` : '–'),
-        h('td', {}, h('div', { class: 'row', style: 'gap:6px;justify-content:flex-end' }, actions(r)))))))
-      : h('div', { class: 'empty body-sm' }, 'No interview or presentation projects yet.'));
-}
 function missingBox(P) {
   if (!P.missing || !P.missing.length) return null;
   const n = P.missing.length;
@@ -851,7 +624,6 @@ async function openProject(name, view) {
     store.set('project-' + (view || S.P.kind), name);
     if (view) { S.view = view; store.set('view', view); renderNav(); }
     render();
-    if (SYNCABLE(S.P.kind)) checkOnOpen(name);
   } catch (e) { fail(e); }
 }
 async function reloadProject(full = true) {
@@ -2276,7 +2048,6 @@ function viewProjects() {
   return h('div', { class: 'page' },
     h('div', { class: 'page__head' }, h('div', { class: 'col' }, h('h1', { class: 'display-lg' }, 'Projects'), h('span', { class: 'body-sm' }, 'Everything under projects/. Polaroid recaps are written next to their photo folders.'))),
     flashSlot(),
-    accountPanel(),
     h('section', { class: 'panel', style: 'padding:0' }, list.length ? projectTable(list) : h('div', { class: 'empty' }, 'No projects yet.')));
 }
 let jobSel = null;
@@ -2363,12 +2134,6 @@ $('#theme').addEventListener('click', () => {
 });
 (async function boot() {
   setThemeButton(); renderNav();
-  if (HOSTED) {
-    await connectHelper();
-    if (HELPER.version !== API_VERSION) flash('warning', HELPER.version < API_VERSION ? 'The studio on this device is older than the website' : 'This page is older than the studio on this device',
-      HELPER.version < API_VERSION ? 'Update the accurova-vanadium folder (Drive or git pull), then close and reopen studio.bat.' : 'Reload the page (Ctrl+F5).');
-    await loadAccount();
-  }
   try { S.env = await api('/api/env'); } catch (e) {}
   await refreshStateOnce();
   for (const j of S.state.jobs) if (j.status === 'done' || j.status === 'failed') S.seenDone.add(j.id);

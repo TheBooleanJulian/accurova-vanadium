@@ -1,4 +1,4 @@
-/* Accurova Vanadium browser-only shell — Julian Unified UI tokens (dark default + light). */
+﻿/* Accurova Vanadium browser-only shell — Julian Unified UI tokens (dark default + light). */
 @font-face { font-family: "Chakra Petch"; font-weight: 500; src: url(/fonts/ChakraPetch-Medium.ttf) format("truetype"); }
 @font-face { font-family: "Chakra Petch"; font-weight: 600; src: url(/fonts/ChakraPetch-SemiBold.ttf) format("truetype"); }
 @font-face { font-family: "Chakra Petch"; font-weight: 700; src: url(/fonts/ChakraPetch-Bold.ttf) format("truetype"); }
@@ -312,3 +312,8 @@ pre.code { background: var(--bg); border: 1px solid var(--line); border-radius: 
   .ed__workspace { grid-template-columns: 1fr; }
   .ed__stage-wrap { min-height: 360px; }
 }
+.progress { display: flex; flex-direction: column; gap: var(--space-1); }
+.progress__meta { display: flex; justify-content: space-between; gap: var(--space-2); font: 500 11.5px/16px var(--font-mono); color: var(--ink-muted); flex-wrap: wrap; }
+.progress__track { height: 6px; background: var(--surface-overlay); border-radius: var(--radius-pill); overflow: hidden; }
+.progress__fill { height: 100%; background: linear-gradient(90deg, var(--cyan), var(--magenta)); border-radius: var(--radius-pill); transition: width var(--dur-slow) var(--ease-out); }
+.summary-item .mark.bad { color: var(--danger); }
