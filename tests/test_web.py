@@ -1,6 +1,8 @@
-"""Website mode: only rhenium.accurova.com may pair with the studio and read its responses; the build
-publishes the page and fonts and nothing else."""
-import http.client, json, os, sys, threading
+"""Local studio: nothing on the internet can talk to it, and the website no longer pairs with it.
+
+The website (rhenium.accurova.com) runs in the browser on its own (web/build.py). studio.py serves only its own page
+on 127.0.0.1, sends no CORS headers, and hands its token to nobody but that page."""
+import http.client, os, sys, threading
 import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -27,39 +29,37 @@ def call(port, path, method='GET', headers=None, body=None):
     return r.status, dict(r.getheaders()), data
 
 
-def test_website_pairs_and_gets_the_token(port):
-    code, hd, data = call(port, '/api/pair', headers={'Origin': WEB})
-    j = json.loads(data)
-    assert code == 200 and j['app'] == 'accurova-vanadium' and j['token'] == studio.TOKEN and j['version'] == studio.API_VERSION
-    assert isinstance(j['device'], str)
-    assert hd['Access-Control-Allow-Origin'] == WEB
-
-
-@pytest.mark.parametrize('origin', [None, 'https://evil.example', 'https://rhenium.accurova.com.evil.example',
-                                    'http://rhenium.accurova.com'])
-def test_other_sites_cannot_pair(port, origin):
+@pytest.mark.parametrize('origin', [None, WEB, 'https://evil.example'])
+def test_pairing_endpoint_is_gone_and_leaks_no_token(port, origin):
     code, hd, data = call(port, '/api/pair', headers={'Origin': origin} if origin else {})
-    assert code == 403 and studio.TOKEN.encode() not in data
+    assert code != 200 and studio.TOKEN.encode() not in data
     assert 'Access-Control-Allow-Origin' not in hd
 
 
-def test_preflight_only_for_the_website(port):
-    code, hd, _ = call(port, '/api/save', 'OPTIONS', {'Origin': WEB, 'Access-Control-Request-Method': 'POST',
+@pytest.mark.parametrize('origin', [WEB, 'https://evil.example'])
+def test_no_site_gets_cors_headers_even_with_the_token(port, origin):
+    code, hd, _ = call(port, '/api/env', headers={'Origin': origin, 'X-Token': studio.TOKEN})
+    assert code == 200
+    assert 'Access-Control-Allow-Origin' not in hd
+
+
+@pytest.mark.parametrize('origin', [WEB, 'https://evil.example'])
+def test_no_preflight_answered(port, origin):
+    code, hd, _ = call(port, '/api/save', 'OPTIONS', {'Origin': origin, 'Access-Control-Request-Method': 'POST',
                                                       'Access-Control-Request-Private-Network': 'true'})
-    assert code == 204 and hd['Access-Control-Allow-Private-Network'] == 'true'
-    assert 'X-Token' in hd['Access-Control-Allow-Headers'] and hd['Access-Control-Allow-Origin'] == WEB
-    code, hd, _ = call(port, '/api/save', 'OPTIONS', {'Origin': 'https://evil.example'})
-    assert code == 403 and 'Access-Control-Allow-Origin' not in hd
+    assert code != 204 and 'Access-Control-Allow-Origin' not in hd
+    assert 'Access-Control-Allow-Private-Network' not in hd
 
 
-def test_api_still_needs_the_token_from_the_website(port):
+def test_api_needs_the_token(port):
     assert call(port, '/api/env', headers={'Origin': WEB})[0] == 403
-    code, hd, _ = call(port, '/api/env', headers={'Origin': WEB, 'X-Token': studio.TOKEN})
-    assert code == 200 and hd['Access-Control-Allow-Origin'] == WEB
+    assert call(port, '/api/env')[0] == 403
+    assert call(port, '/api/env', headers={'X-Token': studio.TOKEN})[0] == 200
 
 
 def test_host_check_still_blocks_rebinding(port):
-    assert call(port, '/api/pair', headers={'Origin': WEB, 'Host': 'rhenium.accurova.com'})[0] == 403
+    assert call(port, '/', headers={'Host': 'rhenium.accurova.com'})[0] == 403
+    assert call(port, '/api/env', headers={'Host': 'rhenium.accurova.com', 'X-Token': studio.TOKEN})[0] == 403
 
 
 def test_build_publishes_browser_app_assets(tmp_path, monkeypatch):
@@ -82,8 +82,8 @@ def test_build_publishes_browser_app_assets(tmp_path, monkeypatch):
     hdr = (tmp_path / 'dist' / '_headers').read_text()
     assert "connect-src 'self'" in hdr and '127.0.0.1' not in hdr and "frame-ancestors 'none'" in hdr
     assert "script-src 'self' 'wasm-unsafe-eval'" in hdr and "worker-src 'self' blob:" in hdr
-    assert 'Cross-Origin-Opener-Policy: same-origin' in hdr and 'Cross-Origin-Embedder-Policy: require-corp' in hdr
-    # The hosted app runs itself: no local studio pairing, no token substitution.
+    assert 'Cross-Origin-Opener-Policy: same-origin' in hdr and 'Cross-Origin-Embedder-Policy: credentialless' in hdr
+    # The website runs itself: no local studio pairing, no token substitution.
     for rel in ('index.html', 'app.js', 'theme-init.js'):
         text = (tmp_path / 'dist' / rel).read_text(encoding='utf-8')
         assert '127.0.0.1' not in text and '__TOKEN__' not in text and '/api/pair' not in text
@@ -103,8 +103,10 @@ def test_dropped_connections_print_nothing(capsys):
         srv.server_close()
 
 
-def test_page_versions_match():
-    # The legacy single-file studio is still served locally by studio.py (studio.bat --local).
+def test_local_page_has_no_website_pairing():
+    # studio.py serves this page itself; it must not look for a studio or talk to the website.
     page = open(build.OLD_PAGE, encoding='utf-8').read()
     assert f'const API_VERSION = {studio.API_VERSION};' in page
     assert page.count('__TOKEN__') == 1       # studio.py replaces every occurrence
+    for gone in ('/api/pair', 'HOSTED', 'rhenium.accurova.com', '/auth/', '/cloud/'):
+        assert gone not in page, gone

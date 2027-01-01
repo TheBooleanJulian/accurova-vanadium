@@ -112,7 +112,7 @@ Julian wanted the editor at `rhenium.accurova.com` with **the browser as the fro
 local (PC on the PC, laptop on the laptop, a client's device on that device), each browser its own session, and later
 a Google login to see the same projects on every device.
 
-- **Chosen: a local helper.** The existing engine (`studio.py`) runs on each device; the website serves the same
+- **Chosen: a local helper.** *Superseded 2027-01-02: the website no longer pairs with `studio.py`; it runs in the browser (see docs/browser-only.md).* The existing engine (`studio.py`) runs on each device; the website serves the same
   `studio/index.html` as static files (Worker `accurova-vanadium`, assets only). The page sees it isn't on 127.0.0.1,
   probes `http://127.0.0.1:8765-8784/api/pair` (last port first) and uses that origin for every API and media URL.
   Rejected for now: the whole engine in the browser (ffmpeg.wasm, Whisper on WebGPU): a second engine to keep in step,
