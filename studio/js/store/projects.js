@@ -3,6 +3,7 @@
 
 import { validProjectName } from './vfs.js';
 import { deleteProjectRefs, getMediaRef, putMediaRef, resolveMediaRef } from './handles.js';
+import { normalizeTimeline } from '../editor/timeline.js';
 
 export const KINDS = ['interview', 'presentation', 'photo-recap', 'reel'];
 export const KIND_LABELS = {
@@ -289,6 +290,43 @@ export async function relinkMedia(vfs, name, pickedFiles, { put = putMediaRef } 
   for (const m of p.meta.media) if (missing.includes(m)) m.linked = false;
   await saveMeta(vfs, name, p.meta);
   return { fixed: fixed.length, missing: missing.map(m => m.name) };
+}
+
+// Adds picked files to an existing project (same name+size rule as relinking: a file already listed is skipped).
+export async function addMedia(vfs, name, pickedFiles, { put = putMediaRef } = {}) {
+  const p = await readProject(vfs, name);
+  const listed = new Set(p.meta.media.map(m => `${m.name.toLowerCase()}:${m.size}`));
+  let maxId = 0;
+  for (const m of p.meta.media) maxId = Math.max(maxId, Number(String(m.id).replace(/\D/g, '')) || 0);
+  const added = [];
+  let skipped = 0;
+  for (const f of pickedFiles) {
+    const fileName = baseName(f.name || f.file?.name || f.handle?.name || '');
+    const size = f.size ?? f.file?.size ?? f.handle?.size ?? null;
+    if (!fileName) { skipped++; continue; }
+    if (listed.has(`${fileName.toLowerCase()}:${size}`)) { skipped++; continue; }
+    listed.add(`${fileName.toLowerCase()}:${size}`);
+    maxId += 1;
+    const id = `m${maxId}`;
+    const type = f.type || f.file?.type || '';
+    await put(name, id, { name: fileName, size, type, role: 'source', ...(f.handle ? { handle: f.handle } : { file: f.file }) });
+    const entry = { id, role: 'source', name: fileName, size, type, linked: true };
+    p.meta.media.push(entry);
+    added.push(entry);
+  }
+  if (added.length) await saveMeta(vfs, name, p.meta);
+  return { added, skipped };
+}
+
+export async function readTimeline(vfs, name, opts = {}) {
+  let raw = null;
+  try { raw = await vfs.readJson(name, 'timeline.json'); } catch {}
+  return normalizeTimeline(raw, opts);
+}
+
+export async function saveTimeline(vfs, name, timeline) {
+  await vfs.writeJson(name, 'timeline.json', timeline);
+  await touchMeta(vfs, name);
 }
 
 export async function exportProjectBundle(vfs, name) {

@@ -20,6 +20,11 @@
   },
   // After `apply.mjs` + `provision.mjs <supabase.env> accurova_vanadium <out dir>` in thebooleanjulian-db:
   // "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<accurova-vanadium-db id from provision.mjs>" }],
-  "routes": [{ "pattern": "rhenium.accurova.com", "custom_domain": true }],
+  // Both hostnames serve this Worker. Sign-in builds its redirect from the host it was opened on, so each host needs
+  // its own https://<host>/auth/callback in the Google OAuth client.
+  "routes": [
+    { "pattern": "vanadium.accurova.com", "custom_domain": true },
+    { "pattern": "rhenium.accurova.com", "custom_domain": true }
+  ],
   "observability": { "enabled": true }
 }

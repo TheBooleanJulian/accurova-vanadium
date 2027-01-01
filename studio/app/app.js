@@ -13,6 +13,7 @@ import {
   pickFootage, pickAnyFiles, validatePicked, normalizePicked,
   humanSize, extOf, isVideoName, isImageName,
 } from './js/store/files.js';
+import { mountEditor } from './js/editor/editor.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 
@@ -58,6 +59,8 @@ const state = {
   renderSeq: 0,
   busy: false,
   confirm: null,
+  editor: null,
+  editorHost: null,
 };
 
 // ---- routes ------------------------------------------------------------------------------------
@@ -769,38 +772,33 @@ function viewProjectAdvanced() {
   const p = state.current;
   if (state.currentError || !p) return [alertBox('danger', 'Could not open this project', state.currentError || 'The project was not found.')];
   const name = p.name;
+  // Reuse the editor's element on re-renders of the same project, so its timeline, undo history and playhead survive.
+  const host = state.editor && state.editor.project === name ? state.editor.host : h('div', { class: 'ed-host' });
+  state.editorHost = host;
   return [
     flashView(),
-    h('div', { class: 'row', style: 'justify-content: space-between' },
-      h('div', { class: 'col', style: 'gap: 6px' },
+    host,
+    h('details', { class: 'panel ed-settings', open: true },
+      h('summary', { class: 'panel__title' }, 'Project settings (preset.json) and notes'),
+      h('div', { class: 'col', style: 'margin-top: var(--space-4)' },
+        h('textarea', { class: 'input input--mono', rows: '14', id: 'preset-box', spellcheck: 'false' }, JSON.stringify(p.preset, null, 2)),
         h('div', { class: 'row' },
-          h('a', { class: 'btn btn--sm btn--ghost', href: `#/project/${encodeURIComponent(name)}` }, '← Project'),
-          badge('Advanced', 'cyan')),
-        h('h1', { class: 'heading', style: 'font-size: 24px; line-height: 30px' }, `${p.meta.title || name} — full editor`)),
-      h('a', { class: 'btn btn--sm', href: '#/help' }, 'Help')),
-    alertBox('info', 'The timeline editor is the next stage of the browser app',
-      'This Advanced layer will hold the timeline, transcript and timeline-style editing. For now you can inspect and edit the project settings file it uses (preset.json) and your notes — nothing is lost when the editor arrives.'),
-    h('section', { class: 'panel col', style: 'margin-top: var(--space-4)' },
-      h('h2', { class: 'panel__title' }, 'Project settings (preset.json)'),
-      h('textarea', { class: 'input input--mono', rows: '18', id: 'preset-box', spellcheck: 'false' }, JSON.stringify(p.preset, null, 2)),
-      h('div', { class: 'row' },
-        h('button', { class: 'btn btn--sm btn--primary', type: 'button', onclick: async () => {
-          try {
-            const val = JSON.parse($('#preset-box')?.value || '');
-            if (!val || typeof val !== 'object' || Array.isArray(val)) throw new Error('The settings must be a JSON object.');
-            await savePreset(state.vfs, name, val);
-            setFlash('success', 'Settings saved', 'preset.json was updated.');
-            await loadCurrent(name); await refreshProjects(); render();
-          } catch (e) { setFlash('danger', 'Could not save these settings', String(e.message || e)); render(); }
-        } }, 'Save settings'))),
-    h('section', { class: 'panel col', style: 'margin-top: var(--space-4)' },
-      h('h2', { class: 'panel__title' }, 'Project notes'),
-      h('textarea', { class: 'input', rows: '4', id: 'adv-notes-box' }, p.notes || ''),
-      h('div', { class: 'row' },
-        h('button', { class: 'btn btn--sm', type: 'button', onclick: async () => {
-          try { await saveNotes(state.vfs, name, $('#adv-notes-box')?.value || ''); setFlash('success', 'Notes saved', ''); await loadCurrent(name); render(); }
-          catch (e) { setFlash('danger', 'Could not save notes', String(e.message || e)); render(); }
-        } }, 'Save notes'))),
+          h('button', { class: 'btn btn--sm btn--primary', type: 'button', onclick: async () => {
+            try {
+              const val = JSON.parse($('#preset-box')?.value || '');
+              if (!val || typeof val !== 'object' || Array.isArray(val)) throw new Error('The settings must be a JSON object.');
+              await savePreset(state.vfs, name, val);
+              setFlash('success', 'Settings saved', 'preset.json was updated.');
+              await loadCurrent(name); await refreshProjects(); render();
+            } catch (e) { setFlash('danger', 'Could not save these settings', String(e.message || e)); render(); }
+          } }, 'Save settings')),
+        h('label', { class: 'field' }, h('span', { class: 'label' }, 'Project notes'),
+          h('textarea', { class: 'input', rows: '4', id: 'adv-notes-box' }, p.notes || '')),
+        h('div', { class: 'row' },
+          h('button', { class: 'btn btn--sm', type: 'button', onclick: async () => {
+            try { await saveNotes(state.vfs, name, $('#adv-notes-box')?.value || ''); setFlash('success', 'Notes saved', ''); await loadCurrent(name); render(); }
+            catch (e) { setFlash('danger', 'Could not save notes', String(e.message || e)); render(); }
+          } }, 'Save notes')))),
   ];
 }
 
@@ -916,6 +914,9 @@ async function render() {
   const main = $('#main');
   if (!main) return;
   renderTopbar();
+  const advancedName = state.route.name === 'project' && state.route.advanced ? state.route.project : null;
+  if (state.editor && state.editor.project !== advancedName) { state.editor.destroy(); state.editor = null; }
+  state.editorHost = null;
   let content;
   switch (state.route.name) {
     case 'new': content = viewWizard(state.route.kind); break;
@@ -926,7 +927,34 @@ async function render() {
     default: content = viewHome();
   }
   main.replaceChildren(...content.filter(Boolean));
+  main.classList.toggle('main--wide', !!advancedName);
+  if (advancedName && !state.editor && state.vfs && state.current?.name === advancedName && state.editorHost) {
+    mountAdvancedEditor(advancedName, state.editorHost);
+  }
   try { main.focus({ preventScroll: true }); } catch {}
+}
+
+// The timeline editor lives inside the Advanced page. It keeps its own state, so re-rendering the page reuses it.
+function mountAdvancedEditor(name, host) {
+  const p = state.current;
+  const aspect = ['9:16', '16:9', '1:1'].includes(p.preset?.output?.aspect) ? p.preset.output.aspect : '9:16';
+  const handle = {
+    project: name,
+    host,
+    cancelled: false,
+    destroy() { this.cancelled = true; },
+  };
+  state.editor = handle;
+  mountEditor(host, { vfs: state.vfs, name, defaults: { aspect, fps: p.preset?.output?.fps } })
+    .then((m) => {
+      if (handle.cancelled) m.destroy();
+      else handle.destroy = m.destroy;
+    })
+    .catch((e) => {
+      if (state.editor !== handle) return;
+      state.editor = null; // let the next render try again
+      host.replaceChildren(alertBox('danger', 'Could not open the timeline editor', String(e.message || e)));
+    });
 }
 
 // ---- boot ------------------------------------------------------------------------------------
