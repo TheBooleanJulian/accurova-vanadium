@@ -251,7 +251,7 @@ async function main() {
     await page2.waitForFunction(() => window.VANADIUM?.state?.caps, null, { timeout: 15000 });
     await page2.waitForSelector('h1');
     const blockedText = await page2.locator('#main').innerText();
-    ok(/this browser can’t run rhenium yet/i.test(blockedText), 'blocked browser shows fix card', blockedText.slice(0, 200));
+    ok(/this browser can.t run (vanadium|rhenium) yet/i.test(blockedText), 'blocked browser shows fix card', blockedText.slice(0, 200));
     ok(await page2.getByRole('button', { name: /start a project/i }).isDisabled(), 'start actions disabled when blocked');
     await page2.getByRole('link', { name: /see what is missing/i }).click();
     await page2.waitForFunction(() => document.querySelector('h1')?.textContent === 'Browser check');
