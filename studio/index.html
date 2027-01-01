@@ -425,7 +425,7 @@ async function connectHelper() {             // keeps looking until the studio a
 /* ---- your account (website only): Google sign-in, and a copy of each interview / presentation project's edit,
    transcript and notes, so it opens on every device you sign in on. Footage and renders stay on each device; a
    project that arrives from another device finds this device's copy of its files by name + size, or asks once. */
-const ACC = { configured: false, user: null, cloud: null };      // cloud: [{name, kind, size, updated_at, device}]
+const ACC = { configured: false, clientId: null, user: null, cloud: null };      // cloud: [{name, kind, size, updated_at, device}]
 const SYNCABLE = k => k === 'interview' || k === 'presentation';
 const whenIso = s => { const d = new Date(s); return isNaN(d) ? '–' : d.toLocaleDateString('en-SG', { day: '2-digit', month: 'short' }) + ' ' + d.toTimeString().slice(0, 5); };
 async function cloudFetch(path, init = {}) {
@@ -441,7 +441,7 @@ async function cloudJson(path, init) {
 }
 async function loadAccount() {
   if (!HOSTED) return;
-  try { const me = await (await fetch('/auth/me', { credentials: 'same-origin' })).json(); ACC.configured = !!me.configured; ACC.user = me.user || null; } catch (e) {}
+  try { const me = await (await fetch('/auth/me', { credentials: 'same-origin' })).json(); ACC.configured = !!me.configured; ACC.clientId = me.client_id || null; ACC.user = me.user || null; } catch (e) {}
   if (new URLSearchParams(location.search).get('signin') === 'failed') {
     flash('warning', 'Sign-in did not finish', 'Try again. If it keeps failing, Google sign-in may not be set up on this site yet.');
     history.replaceState(null, '', location.pathname + location.hash);
@@ -450,6 +450,29 @@ async function loadAccount() {
   if (ACC.user) await refreshCloud();
 }
 async function refreshCloud() { try { ACC.cloud = (await cloudJson('/cloud/projects')).projects; } catch (e) { ACC.cloud = null; } }
+
+let gisLoading = null;
+function loadGis() {
+  if (window.google && window.google.accounts) return Promise.resolve();
+  gisLoading = gisLoading || new Promise((resolve, reject) => {
+    const el = document.createElement('script');
+    el.src = 'https://accounts.google.com/gsi/client'; el.async = true;
+    el.onload = resolve; el.onerror = reject; document.head.append(el);
+  });
+  return gisLoading;
+}
+function signInSlot() {
+  const slot = h('span', { title: 'See your projects on every device' });
+  loadGis().then(() => {
+    window.google.accounts.id.initialize({ client_id: ACC.clientId, callback: async ({ credential }) => {
+      const r = await fetch('/auth/google', { method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ credential }) });
+      if (r.ok) { await loadAccount(); render(); } else flash('warning', 'Sign-in did not finish', 'Try again.');
+    } });
+    window.google.accounts.id.renderButton(slot, { type: 'standard', theme: 'filled_black', size: 'medium', text: 'signin_with' });
+  }).catch(() => slot.replaceChildren());
+  return slot;
+}
 function renderAccount() {
   const slot = $('#account'); if (!slot) return;
   if (!HOSTED || !ACC.configured) { slot.replaceChildren(); return; }
@@ -457,7 +480,7 @@ function renderAccount() {
     ? h('span', { class: 'row', style: 'gap:8px' },
         h('span', { class: 'mono-sm muted', title: 'Projects you keep in your account open on every device you sign in on' }, ACC.user.email),
         h('a', { class: 'btn btn--ghost btn--sm', href: '/auth/logout' }, 'Sign out'))
-    : h('a', { class: 'btn btn--sm', href: '/auth/login?next=' + encodeURIComponent(location.hash), title: 'See your projects on every device' }, 'Sign in with Google'));
+    : signInSlot());
 }
 function syncState(local, c) {     // local: /api/bundle result (or null), c: the account's row (or undefined)
   if (!local) return c ? 'cloud-only' : 'none';
@@ -519,7 +542,7 @@ function accountPanel() {
   if (!ACC.user) {
     sec.append(h('div', { class: 'col', style: 'padding: 0 var(--space-4) var(--space-4)' },
       h('span', { class: 'body-sm' }, 'Sign in with Google to open your interview and presentation projects on every device. Only the edit, the transcript and your notes go to your account; footage and renders stay on each device.'),
-      h('div', { class: 'row' }, h('a', { class: 'btn btn--primary', href: '/auth/login?next=%23projects' }, 'Sign in with Google'))));
+      h('div', { class: 'row' }, signInSlot())));
     return sec;
   }
   const body = h('div', { class: 'empty body-sm' }, 'Checking your account');
