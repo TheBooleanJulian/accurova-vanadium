@@ -48,7 +48,7 @@ const state = {
   vfsError: '',
   projects: [],
   projectErrors: [],
-  account: { configured: false, user: null, loaded: false },
+  account: { configured: false, clientId: null, user: null, loaded: false },
   wizard: null,
   current: null,
   currentMedia: null,
@@ -183,7 +183,7 @@ async function loadAccount() {
     const r = await fetch('/auth/me', { credentials: 'same-origin' });
     if (!r.ok) { state.account = { configured: false, user: null, loaded: true }; return; }
     const j = await r.json();
-    state.account = { configured: !!j.configured, user: j.user || null, loaded: true };
+    state.account = { configured: !!j.configured, clientId: j.client_id || null, user: j.user || null, loaded: true };
   } catch {
     state.account = { configured: false, user: null, loaded: true };
   }
@@ -203,6 +203,34 @@ async function loadCurrent(name) {
 }
 
 // ---- shell -----------------------------------------------------------------------------------
+
+// Google sign-in (GIS ID token, Route B): load Google's script once, render its button into the slot,
+// POST the credential to /auth/google. Only when /auth/me says configured (hosted site, secrets set).
+let gisLoading = null;
+function loadGis() {
+  if (window.google?.accounts?.id) return Promise.resolve();
+  gisLoading ||= new Promise((resolve, reject) => {
+    const el = document.createElement('script');
+    el.src = 'https://accounts.google.com/gsi/client'; el.async = true;
+    el.onload = resolve; el.onerror = reject;
+    document.head.append(el);
+  });
+  return gisLoading;
+}
+async function mountSignIn(slot) {
+  try {
+    await loadGis();
+    window.google.accounts.id.initialize({
+      client_id: state.account.clientId,
+      callback: async ({ credential }) => {
+        const r = await fetch('/auth/google', { method: 'POST', credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ credential }) });
+        if (r.ok) { await loadAccount(); render(); }
+      },
+    });
+    window.google.accounts.id.renderButton(slot, { type: 'standard', theme: 'filled_black', size: 'medium', text: 'signin_with' });
+  } catch { slot.replaceChildren(); } // GIS blocked/offline: hide sign-in, app still works locally
+}
 
 function renderTopbar() {
   const nav = $('#topnav');
@@ -224,7 +252,9 @@ function renderTopbar() {
       kids.push(h('span', { class: 'pill', title: 'Signed in for optional project sync' }, state.account.user.email || state.account.user.name || 'Signed in'));
       kids.push(h('a', { class: 'pill', href: '/auth/logout', title: 'Sign out' }, 'Sign out'));
     } else {
-      kids.push(h('a', { class: 'pill', href: '/auth/login?next=%23%2F', title: 'Optional: sync project settings between devices' }, 'Sign in'));
+      const slot = h('span', { title: 'Optional: sync project settings between devices' });
+      kids.push(slot);
+      mountSignIn(slot);
     }
   }
   const cap = state.caps;
