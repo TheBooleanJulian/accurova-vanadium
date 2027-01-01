@@ -20,8 +20,8 @@
     "binding": "ASSETS",
     "run_worker_first": ["/auth/*", "/cloud/*"]
   },
-  // After `apply.mjs` + `provision.mjs <supabase.env> accurova_vanadium <out dir>` in thebooleanjulian-db:
-  // "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<accurova-vanadium-db id from provision.mjs>" }],
+  // Hyperdrive accurova-vanadium-db, provisioned 2 Jan 2027 (id is not secret).
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "d3080b49321b4e20b23b0ea4b9405666" }],
   // Both hostnames serve this Worker. Each host needs adding as a JavaScript origin in the Google client.
   "routes": [
     { "pattern": "vanadium.accurova.com", "custom_domain": true },
