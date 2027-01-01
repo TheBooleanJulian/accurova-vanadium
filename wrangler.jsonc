@@ -3,8 +3,10 @@
   // plus web/worker: Google sign-in and the copies of projects kept in your account. Editing, footage and rendering
   // stay on each device, in studio.py.
   // Deploy from main: npx wrangler deploy   (runs the build first)
-  // Secrets (npx wrangler secret put ...): GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, SESSION_SECRET. Until all three are
-  // set the site works as before and simply shows no sign-in.
+  // Sign-in (GIS ID token, no client secret): set vars.GOOGLE_CLIENT_ID below (shared fleet Web client,
+  // not secret) and secret SESSION_SECRET (npx wrangler secret put SESSION_SECRET). Until both are set
+  // the site works as before and simply shows no sign-in. Google console: add this host as a JavaScript
+  // origin on the shared client; no redirect URI needed.
   // Data: schema accurova_vanadium (thebooleanjulian-db migration 20261112120000), Hyperdrive accurova-vanadium-db.
   "name": "accurova-vanadium",
   "account_id": "c580c4403524273d1bece674117472dd",
@@ -20,6 +22,11 @@
   },
   // After `apply.mjs` + `provision.mjs <supabase.env> accurova_vanadium <out dir>` in thebooleanjulian-db:
   // "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<accurova-vanadium-db id from provision.mjs>" }],
-  "routes": [{ "pattern": "rhenium.accurova.com", "custom_domain": true }],
+  // Both hostnames serve this Worker. Each host needs adding as a JavaScript origin in the Google client.
+  "routes": [
+    { "pattern": "vanadium.accurova.com", "custom_domain": true },
+    { "pattern": "rhenium.accurova.com", "custom_domain": true }
+  ],
+  "vars": { "GOOGLE_CLIENT_ID": "" },
   "observability": { "enabled": true }
 }

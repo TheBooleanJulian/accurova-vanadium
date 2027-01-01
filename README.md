@@ -35,6 +35,19 @@ which version to keep. (Needs the one-time setup in `web/worker/index.js`'s head
 | Reel presets | The original 9:16 HUD presets: stills, rough cut, build, "only scene N", preset JSON editor |
 | Projects / Jobs / Setup | Everything under `projects/`; job queue with live logs and Stop; environment check and `doctor.py` |
 
+### Advanced timeline (website, Advanced page)
+Open a project and choose **Open full editor (Advanced)**: media bin, preview, inspector and timeline, in the same
+layout as a typical video editor. Files stay on the device; the timeline is saved in the project as `timeline.json`.
+
+- **Place by capture time** puts every dated file where it was shot. Photos use the EXIF date (with sub-seconds);
+  videos use the MP4 creation time. The earliest shot is t = 0, so a sequence of BTS clips keeps its real order and gaps.
+- Photos go on the **Photos** track as overlays. They show for 3 s by default, fade in and out, and can be placed
+  centre, top or bottom at a chosen size. Set the defaults in the inspector when nothing is selected.
+- Times are read in **this computer's time zone**. Camera EXIF (local time, no zone) and phone video (UTC) are both
+  converted the same way, so set the camera clock to the same zone, or move the clip by hand.
+- Not read: HEIC photos and files without a date (drag those onto the timeline). Export is the next stage.
+- Keys: Space play/pause, S split, Delete remove, arrows step one frame (Shift: one second), Ctrl+Z / Ctrl+Shift+Z.
+
 ### The editor (Interview / Presentation, Edit tab)
 - **Preview** at the export aspect, playing the edit: captions, text, lower thirds, cards, b-roll and the end card are
   drawn where the export puts them; crop, zoom, rotation and colour use the same maths as the render (a test checks the
@@ -120,6 +133,8 @@ left out: `docs/longform.md`.
 ![Web studio home with cards for a photo recap, an interview or talk, and a branded reel](docs/screenshots/home.png)
 
 ![Sample project page with linked footage and a preview player](docs/screenshots/sample-project.png)
+
+![Advanced timeline: media bin with capture dates, preview with a photo overlay, inspector and timeline](docs/screenshots/editor.png)
 
 ## Quick start
 ```bash

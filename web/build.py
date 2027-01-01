@@ -17,13 +17,17 @@ FONT_DIRS = (os.path.join(ROOT, 'fonts'), os.path.join(ROOT, 'fonts', 'ui'))
 OLD_PAGE = os.path.join(ROOT, 'studio', 'index.html')   # legacy single-file studio, still served by studio.py
 
 # The hosted page runs everything itself in the browser: no 127.0.0.1 pairing, no inline scripts.
+# GIS (Google sign-in button) needs accounts.google.com for script/frame/connect. COEP credentialless
+# (not require-corp) lets that cross-origin iframe load while keeping cross-origin isolation.
 CSP = ("default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; "
-       "style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; font-src 'self'; "
-       "connect-src 'self'; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+       "style-src 'self' 'unsafe-inline' https://accounts.google.com; "
+       "script-src 'self' 'wasm-unsafe-eval' https://accounts.google.com; font-src 'self'; "
+       "connect-src 'self' https://accounts.google.com; frame-src https://accounts.google.com; "
+       "worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
 HEADERS = f"""/*
   Content-Security-Policy: {CSP}
   Cross-Origin-Opener-Policy: same-origin
-  Cross-Origin-Embedder-Policy: require-corp
+  Cross-Origin-Embedder-Policy: credentialless
   Cross-Origin-Resource-Policy: same-origin
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
