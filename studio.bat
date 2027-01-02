@@ -1,6 +1,7 @@
 @echo off
-REM Accurova Vanadium: double-click to open the editor (rhenium.accurova.com) in your browser.
-REM The editing runs here, on this device; close this window to stop it. Offline: studio.bat --local
+REM Accurova Vanadium: double-click to open the local studio in your browser (this device only).
+REM The tools that still run here (polaroid recaps, reel presets, transcription, renders) need this window; close it to stop.
+REM The website (rhenium.accurova.com) runs in the browser on its own and does not need this window.
 REM First time on a laptop: double-click polaroid-reel\setup.bat (installs Python + packages).
 title Accurova Vanadium
 set "PY=python"

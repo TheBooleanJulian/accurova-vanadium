@@ -12,20 +12,11 @@ Brand look: black / cyan / magenta; Orbitron + Exo 2 + Share Tech Mono for the r
 IBM Plex Sans for interviews/presentations, JetBrains Mono in the studio UI (all SIL OFL, bundled in `fonts/`).
 
 ## Accurova Vanadium Studio (the UI)
-**Double-click `studio.bat`** (first time on a laptop: `polaroid-reel\setup.bat`). It opens the editor at
-**https://rhenium.accurova.com** in the browser. Same thing by hand: `python studio.py`.
+**Website: https://rhenium.accurova.com**: the browser-only guided app (see docs/browser-only.md). No install. Projects are kept in the browser's on-device storage, footage is referenced by file handle, and interview and presentation projects can be drafted and exported in the tab. It never talks to `studio.py`.
 
-The website is only the interface. It connects to the studio running on the device it is open on, so footage,
-renders and transcription stay on that device, at that device's speed: PC on the PC, laptop on the laptop. Keep the
-studio window open while you edit. The first time, the browser asks to let the site reach apps on your device: allow
-it (that is the studio on `127.0.0.1`, nothing else). Offline, or to skip the website: `studio.bat --local` opens
-`http://127.0.0.1:8765` served by the studio itself. Same page either way.
+**Local studio**: double-click `studio.bat` (first time on a laptop: `polaroid-reel\setup.bat`), or run `python studio.py`. It opens the full single-file editor at http://127.0.0.1:8765 on this device. Polaroid recaps, reel presets, transcription and renders still run here until they are ported to the browser.
 
-**Sign in with Google** (website only) to open your interview and presentation projects on every device: Projects ->
-Your account -> Upload. After that, saves sync on their own, and a project changed on another device updates when you
-open it. Only the edit, transcript and notes go to your account; on another device the studio finds that device's copy
-of the footage by file name and size, or shows **Find files**. If both devices changed the same project, Projects asks
-which version to keep. (Needs the one-time setup in `web/worker/index.js`'s header: Google client + database.)
+**Sign in with Google** on the website is identity only for now. Projects are not yet synced to your account from the browser app; the account routes are in `web/worker/index.js`.
 
 | Section | What it does |
 |---|---|
@@ -78,12 +69,9 @@ file name. **Rough cut** (clips, transitions and sound, half size), **Stills** (
 half size) and **Export**; the files play in the page.
 
 The studio is Python standard library + one HTML file (`studio/index.html`, Julian Unified UI, dark/light). It listens on
-127.0.0.1 only and every request carries a per-launch token. Jobs run one at a time in a queue. The website copy of the
-page asks the studio for that token (`/api/pair`); the studio only answers the website's own origin, which browsers
-set and pages can't fake. **Publishing the website** (from `main`): `npx wrangler deploy` in a clone outside Drive
+127.0.0.1 only and every request carries a per-launch token. Jobs run one at a time in a queue. It sends no CORS headers, so no website can read its responses. **Publishing the website** (from `main`): `npx wrangler deploy` in a clone outside Drive
 (runs `python web/build.py`, which copies the page and its fonts into `web/dist`; nothing else is uploaded).
-If the page and the studio must change together, bump `API_VERSION` in both: the website then tells an older
-studio to update.
+If the page and the studio must change together, bump `API_VERSION` in both.
 
 ## Interviews and presentations (`longform.py`)
 Templates `presets/interview.json` and `presets/presentation.json` (every key has a `_doc` note).
@@ -176,8 +164,8 @@ Each scene's `still: {t, bg}` picks the preview moment and (optionally) a saved 
 | file | role |
 |---|---|
 | `studio.py`, `studio/index.html`, `studio.bat` | Accurova Vanadium: local UI server (stdlib) and its single-file page |
-| `web/build.py`, `wrangler.jsonc` | The same page published at rhenium.accurova.com (the editing stays on each device) |
-| `web/worker/` | That site's Worker: Google sign-in and projects kept in your account (`node --test` there) |
+| `web/build.py`, `wrangler.jsonc` | The browser app published at rhenium.accurova.com (no studio.py; projects stay in the browser) |
+| `web/worker/` | That site's Worker: Google sign-in and account project routes (`node --test` there; the browser app does not sync to them yet) |
 | `longform.py` | interview / presentation engine: edit plan, per-clip render, transitions, overlays, export, stills, proxy |
 | `edl.py` | the edit decision list: ordered clips, transitions, source <-> edit time (mirrored in the studio preview) |
 | `beats.py` | tempo and beat times of a music bed (numpy), for beatmatching |
