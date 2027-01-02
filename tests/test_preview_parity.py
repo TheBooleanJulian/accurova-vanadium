@@ -1,7 +1,7 @@
-"""The studio preview re-implements the edit arithmetic and the colour maths in JavaScript. This runs those
+﻿"""The studio preview re-implements the edit arithmetic and the colour maths in JavaScript. This runs those
 functions (taken straight from studio/index.html) in Node and checks they agree with edl.py / longform.py,
 so the preview keeps showing what the export renders. Skipped when Node isn't installed."""
-import json, os, re, shutil, subprocess, sys
+import json, os, re, shutil, subprocess, sys, tempfile
 import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -48,7 +48,13 @@ const res = cases.map(c => {{
 res.push(grades.map(g => gradeMatrix(g)), [rotZoom(3, 1920, 1080), rotZoom(-7.5, 1080, 1920)]);
 console.log(JSON.stringify(res));
 """
-    r = subprocess.run([NODE, '-e', code], capture_output=True, text=True, check=True)
+    # Run from a file, not `node -e`: with -e the extracted code printed nothing (exit 0), so the JSON parse failed.
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, 'parity.cjs')
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(code)
+        r = subprocess.run([NODE, path], capture_output=True, text=True, check=True)
+    assert r.stdout.strip(), f'node printed nothing; stderr: {r.stderr[:500]}'
     return json.loads(r.stdout)
 
 
