@@ -773,3 +773,28 @@ deployed to `rhenium.accurova.com` (Worker version `3b3e8594-ae7d-415c-bc38-6465
   testing, accessibility audit and copy pass (Phase 5).
 - Cloud project sync (`/auth`, `/cloud`) not yet wired into the new shell; sign-in remains hidden
   unless configured.
+
+## 15. Phase 3 started: polaroid recap core (2027-01-02)
+
+### 15.1 What is in place
+- `studio/js/core/polaroid.js`: browser port of the timing, slot schedule, easing and card motion from
+  `polaroid-reel/polaroid_reel.py` (template 1). Same defaults (`defaultSettings`), same three-step
+  `fitTiming`, same slot rules. Pure functions, no canvas or DOM.
+- `studio/js/tests/polaroid.test.mjs`: 9 tests mirroring `polaroid-reel/tests/test_polaroid_reel.py`
+  (no double-booked slot, fit to duration, card life covered, easing endpoints). Passing.
+
+### 15.2 Not matching the desktop script exactly
+- Random draws use a seeded PRNG (mulberry32), not Python's Mersenne Twister. Same seed gives a different
+  layout than `polaroid_reel.py`. The properties match; exact positions do not. Decide before Phase 5 whether
+  that is acceptable or a golden-frame port is needed.
+- `evenlyPick` uses Python's banker's rounding, so picks match `evenly_pick`.
+
+### 15.3 Still open for Phase 3
+- Card sprite (paper, photo inset, shadow) and the compositing onto a canvas frame.
+- Background with Ken Burns push-in and grain; title frame from `background.png` (asset via handle or bundled).
+- Photo picking through the browser (handles / file input) with capture-time order from the existing EXIF reader.
+- Music bed, encoding through Mediabunny (same path as the Phase 2 export), progress and result playback.
+- Parity and golden-frame tests against the desktop output; Firefox/Safari check.
+
+### 15.4 Phase 4 (reel presets) not started
+- Needs `reel.py` / `kit.py` HUD drawing ported to Canvas2D and the preset JSON editor; scope after Phase 3 lands.
